@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dragon's Keep</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+/* Phosphor Icons — inline sizing and colour inheritance */
+i.ph,i.ph-fill{font-size:13px;vertical-align:middle;line-height:1;font-style:normal;}
+.ln-room i.ph,.ln-room i.ph-fill{font-size:14px;}
+.s-name i.ph,.s-name i.ph-fill{font-size:14px;}
+#combat-bar i.ph,#combat-bar i.ph-fill{font-size:11px;}
+:root{--bg:#080808;--tbg:#0c0c0c;--text:#d4a843;--dim:#6a5020;--red:#c0392b;--gold:#f0c040;--green:#27ae60;--border:#2a1e10;--panel:#0f0f0f;--orange:#e67e22;--purple:#8e44ad;}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;height:100vh;overflow:hidden;}
+
+/* TITLE */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#1c0e00 0%,#000 65%);z-index:100;transition:opacity 1s;}
+.t-dragon{font-size:clamp(60px,10vw,110px);line-height:1;margin-bottom:8px;filter:drop-shadow(0 0 30px rgba(240,192,64,0.7));animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.t-main{font-family:'Cinzel',serif;font-size:clamp(26px,5vw,60px);font-weight:900;letter-spacing:.15em;color:var(--gold);text-shadow:0 0 40px rgba(240,192,64,.9);animation:glow 2.5s ease-in-out infinite;}
+@keyframes glow{0%,100%{text-shadow:0 0 30px rgba(240,192,64,.8);}50%{text-shadow:0 0 60px rgba(240,192,64,1),0 0 100px rgba(240,192,64,.4);}}
+.t-sub{font-family:'Cinzel',serif;font-size:clamp(9px,1.4vw,13px);letter-spacing:.4em;color:var(--dim);margin-top:6px;}
+.t-floors{font-size:10px;color:#3a2808;margin-top:18px;letter-spacing:.15em;text-align:center;line-height:2.2;}
+.t-prompt{font-size:13px;color:var(--dim);margin-top:28px;animation:blink 1.4s step-end infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+#name-form{display:none;flex-direction:column;align-items:center;gap:10px;margin-top:22px;}
+#name-form label{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);letter-spacing:.1em;}
+#name-inp{background:transparent;border:none;border-bottom:2px solid var(--gold);color:var(--gold);font-family:'Share Tech Mono',monospace;font-size:18px;padding:6px 12px;text-align:center;outline:none;width:220px;}
+
+/* GAME */
+#game{height:100vh;grid-template-columns:1fr 272px;grid-template-rows:1fr 54px;}
+#terminal{background:var(--tbg);padding:14px 16px;overflow-y:auto;border-right:1px solid var(--border);}
+#terminal::-webkit-scrollbar{width:3px;}
+#terminal::-webkit-scrollbar-thumb{background:var(--border);}
+.ln{font-size:12.5px;line-height:1.65;margin:1px 0;}
+.ln-room{color:var(--gold);font-family:'Cinzel',serif;font-size:14px;font-weight:700;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.ln-desc{color:#b8922e;font-size:12px;line-height:1.7;margin-bottom:6px;}
+.ln-exits{color:#5a7a5a;font-size:11px;}
+.ln-items{color:#8a6820;font-size:11px;}
+.ln-enemy{color:var(--red);font-size:12px;font-weight:bold;}
+.ln-ok{color:var(--green);font-size:12px;}
+.ln-err{color:#555;font-size:11px;font-style:italic;}
+.ln-warn{color:var(--red);font-size:12px;}
+.ln-combat{color:var(--orange);font-size:12px;}
+.ln-loot{color:var(--gold);font-size:12px;}
+.ln-lvl{color:var(--gold);font-family:'Cinzel',serif;font-size:13px;}
+.ln-shop{color:#3aaa8a;font-size:12px;}
+.ln-div{border:none;border-top:1px solid #1a1408;margin:6px 0;}
+.ln-cmd{color:var(--dim);font-size:11px;}
+.ln-chaos{color:#c040f0;font-size:12px;}
+.ln-floor{color:#9b59b6;font-size:11px;}
+
+/* RIGHT PANEL */
+#rpanel{display:flex;flex-direction:column;background:var(--panel);height:100%;overflow:hidden;}
+#zone-img{height:185px;flex-shrink:0;position:relative;overflow:hidden;transition:all .6s ease;cursor:pointer;}
+#zone-img:hover::after{content:'⤢';position:absolute;top:6px;right:28px;font-size:14px;color:rgba(212,168,67,0.6);}
+#zone-img svg{width:100%;height:100%;position:absolute;top:0;left:0;}
+.zone-lbl{position:absolute;bottom:6px;right:8px;font-family:'Cinzel',serif;font-size:9px;color:#2a1e08;letter-spacing:.15em;}
+.floor-badge{position:absolute;top:6px;left:8px;font-family:'Cinzel',serif;font-size:9px;background:rgba(0,0,0,.6);padding:2px 6px;letter-spacing:.1em;}
+#combat-bar{display:none;background:rgba(192,57,43,.15);border-bottom:1px solid var(--red);color:var(--red);text-align:center;padding:5px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:.1em;animation:cpulse .8s ease-in-out infinite;}
+@keyframes cpulse{0%,100%{background:rgba(192,57,43,.1);}50%{background:rgba(192,57,43,.28);}}
+#stats{flex:1;min-height:0;padding:10px 12px;overflow-y:auto;font-size:11.5px;}
+.s-name{font-family:'Cinzel',serif;color:var(--gold);font-size:13px;font-weight:700;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.s-row{display:flex;justify-content:space-between;margin:3px 0;}
+.s-lbl{color:var(--dim);}.s-val{color:var(--text);}
+.hp-wrap{width:100%;height:5px;background:#1a1a1a;border-radius:3px;margin:3px 0 8px;overflow:hidden;}
+.hp-fill{height:100%;border-radius:3px;transition:width .4s ease,background .4s;}
+.s-div{border-top:1px solid var(--border);margin:6px 0;}
+.inv-lbl{color:var(--dim);font-size:10px;margin-bottom:3px;}
+.inv-item{color:#c07820;font-size:11px;margin:1px 0;}
+.equip-item{color:#5a8a5a;font-size:11px;margin:1px 0;}
+
+/* INPUT */
+#ibar{grid-column:1/-1;display:flex;align-items:center;background:var(--tbg);border-top:1px solid var(--border);padding:0 14px;gap:8px;}
+#ipfx{color:var(--dim);font-size:13px;}
+#icmd{flex:1;background:transparent;border:none;color:var(--gold);font-family:'Share Tech Mono',monospace;font-size:13px;outline:none;}
+
+/* FLOOR TINT — subtle left border on terminal changes per zone */
+#terminal{transition:border-left-color .8s ease;}
+#terminal.tint-castle{border-left:3px solid #3a2808;}
+#terminal.tint-forest{border-left:3px solid #1a3a1a;}
+#terminal.tint-underground{border-left:3px solid #0a1a3a;}
+#terminal.tint-haunted{border-left:3px solid #2a0a3a;}
+#terminal.tint-sky{border-left:3px solid #0a2a3a;}
+#terminal.tint-chaos{border-left:3px solid #3a0a4a;}
+
+/* ZONE IMAGE MODAL */
+#zone-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:150;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#zone-modal.open{display:flex;}
+#zone-modal-img{width:min(80vw,600px);height:min(60vh,420px);position:relative;border:1px solid var(--border);}
+#zone-modal-img svg{width:100%;height:100%;position:absolute;top:0;left:0;}
+#zone-modal-lbl{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);letter-spacing:.1em;}
+#zone-modal-close{font-size:11px;color:var(--dim);cursor:pointer;padding:6px 16px;border:1px solid var(--border);}
+#zone-modal-close:hover{color:var(--gold);border-color:var(--gold);}
+
+/* HELP SECTIONS */
+.help-section{margin:4px 0;}
+.help-hdr{color:var(--gold);font-family:'Cinzel',serif;font-size:12px;cursor:pointer;user-select:none;padding:4px 0;border-bottom:1px solid var(--border);}
+.help-hdr::before{content:'▸ ';color:var(--dim);}
+.help-hdr.open::before{content:'▾ ';}
+.help-body{display:none;padding:4px 0 4px 8px;}
+.help-body.open{display:block;}
+
+/* COMBAT ITEM BUTTONS */
+.citem-btn{display:inline-block;background:rgba(212,168,67,0.08);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;padding:3px 8px;margin:2px 2px;cursor:pointer;border-radius:2px;transition:all .15s;}
+.citem-btn:hover{background:rgba(212,168,67,0.18);border-color:var(--gold);color:var(--gold);}
+
+/* END SCREENS */
+.endscr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200;text-align:center;gap:14px;}
+#win-scr{background:radial-gradient(ellipse at 50% 40%,#1a1200 0%,#000 70%);}
+#true-win-scr{background:radial-gradient(ellipse at 50% 40%,#1a0030 0%,#000 70%);}
+#die-scr{background:radial-gradient(ellipse at 50% 40%,#1a0000 0%,#000 70%);}
+.e-title{font-family:'Cinzel',serif;font-size:clamp(26px,4vw,50px);font-weight:900;}
+.e-sub{font-size:13px;color:var(--dim);max-width:400px;line-height:1.8;}
+.e-stats{font-size:12px;color:var(--text);line-height:2.2;}
+.e-btn{background:transparent;border:1px solid var(--dim);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:13px;padding:9px 22px;cursor:pointer;margin-top:6px;transition:all .2s;}
+.e-btn:hover{border-color:var(--gold);color:var(--gold);}
+/* INVENTORY PANEL */
+#inv-panel{display:none;position:fixed;top:0;right:0;bottom:54px;width:272px;background:#0a0a0a;border-left:1px solid #2a1e10;z-index:61;overflow-y:auto;flex-direction:column;}
+#inv-panel.open{display:flex;}
+.inv-panel-head{font-family:'Cinzel',serif;font-size:12px;color:var(--gold);padding:12px 14px 8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.inv-panel-close{font-size:11px;color:var(--dim);cursor:pointer;}.inv-panel-close:hover{color:var(--gold);}
+.inv-card{padding:7px 14px;border-bottom:1px solid #1a1408;cursor:pointer;transition:background .15s;}
+.inv-card:hover{background:#141008;}
+.inv-card-name{font-size:12px;color:var(--text);}
+.inv-card-desc{font-size:10px;color:#555;margin-top:2px;}
+.inv-card-actions{display:flex;gap:6px;margin-top:5px;}
+.inv-act-btn{font-size:10px;padding:2px 8px;background:transparent;border:1px solid #2a1e10;color:var(--dim);cursor:pointer;font-family:'Share Tech Mono',monospace;}
+.inv-act-btn:hover{border-color:var(--gold);color:var(--gold);}
+.inv-act-sell{color:#8a5a20;border-color:#3a2010;}.inv-act-sell:hover{border-color:#c07820;color:#c07820;}
+#help-panel{display:none;position:fixed;top:0;right:280px;bottom:54px;width:280px;background:#0a0a0a;border-left:1px solid #2a1e10;border-right:1px solid #2a1e10;z-index:60;overflow-y:auto;flex-direction:column;}
+#help-panel.open{display:flex;}
+.hp-sect{border-bottom:1px solid #1a1408;}
+.hp-head{font-family:'Cinzel',serif;font-size:11px;color:var(--dim);padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;letter-spacing:.08em;}
+.hp-head:hover{color:var(--gold);}
+.hp-body{display:none;padding:0 14px 10px;}
+.hp-body.open{display:block;}
+.hp-row{font-size:11px;line-height:1.9;color:#666;}
+.hp-row b{color:var(--text);font-weight:normal;}
+.hp-close{font-family:'Cinzel',serif;font-size:10px;color:var(--dim);padding:10px 14px;cursor:pointer;text-align:right;border-top:1px solid #1a1408;margin-top:auto;}
+.hp-close:hover{color:var(--gold);}
+#minimap-wrap:hover{background:rgba(212,168,67,0.04);}
+.mm-label{color:var(--dim);font-size:9px;letter-spacing:.12em;margin-bottom:5px;font-family:'Cinzel',serif;display:flex;justify-content:space-between;align-items:center;}
+#minimap-canvas{display:block;margin:0 auto;image-rendering:pixelated;}
+/* MAP MODAL */
+#map-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:150;align-items:center;justify-content:center;flex-direction:column;}
+#map-modal.open{display:flex;}
+#map-box{background:#0a0a0a;border:1px solid var(--border);padding:16px 18px;max-width:95vw;max-height:90vh;overflow:auto;}
+#map-title{font-family:'Cinzel',serif;color:var(--gold);font-size:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;letter-spacing:.08em;}
+#map-close{color:var(--dim);font-size:11px;cursor:pointer;padding-left:16px;}
+#map-close:hover{color:var(--gold);}
+#map-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
+.ml-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--dim);}
+.ml-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+#map-canvas-big{display:block;image-rendering:pixelated;}
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title">
+  <div class="t-dragon">&#x1F409;</div>
+  <div class="t-main">DRAGON'S KEEP</div>
+  <div class="t-sub">A PYTHON TEXT-BASED ADVENTURE</div>
+  <div class="t-floors">
+    FLOOR I: The Castle &amp; Forest &nbsp;|&nbsp; FLOOR II: Underground Dungeon<br>
+    FLOOR III: Haunted Village &nbsp;|&nbsp; FLOOR IV: Sky Castle &nbsp;|&nbsp; FLOOR V: Realm of Chaos
+  </div>
+  <div class="t-prompt" id="t-prompt">[ Press Enter to Begin ]</div>
+  <div id="name-form">
+    <label>Enter Your Hero's Name</label>
+    <input id="name-inp" type="text" maxlength="20" autocomplete="off" placeholder="Hero">
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game" style="display:none">
+  <div id="terminal"></div>
+  <div id="rpanel">
+    <div id="zone-img" onclick="openZoneModal()" title="Click to expand"></div>
+    <div id="combat-bar"><i class="ph ph-sword"></i> COMBAT <i class="ph ph-sword"></i></div>
+    <div id="stats"></div>
+    <div id="minimap-wrap" onclick="toggleMap()" title="Click or press M for full map">
+      <div class="mm-label"><span>MAP</span><span>[M]</span></div>
+      <canvas id="minimap-canvas"></canvas>
+    </div>
+  </div>
+  <div id="ibar">
+    <span id="ipfx">&gt;</span>
+    <input id="icmd" type="text" autocomplete="off" spellcheck="false" placeholder="type a command...">
+  </div>
+</div>
+
+<!-- INVENTORY PANEL -->
+<div id="inv-panel">
+  <div class="inv-panel-head">
+    <span><i class="ph ph-backpack"></i> Inventory</span>
+    <span class="inv-panel-close" onclick="toggleInvPanel()">&#10005;</span>
+  </div>
+  <div id="inv-panel-body" style="flex:1;overflow-y:auto;"></div>
+  <div style="padding:8px 14px;border-top:1px solid var(--border);font-size:10px;color:var(--dim);">
+    <i class="ph ph-sword"></i> equipped: <span id="inv-panel-weapon" style="color:var(--text)">—</span><br>
+    <i class="ph ph-shield"></i> equipped: <span id="inv-panel-armor" style="color:var(--text)">—</span>
+  </div>
+</div>
+
+<!-- HELP PANEL -->
+<div id="help-panel">
+  <div class="hp-sect">
+    <div class="hp-head" onclick="toggleHelpSect('hcmds')">Commands <span id="hcmds-arr">▸</span></div>
+    <div class="hp-body" id="hcmds">
+      <div class="hp-row"><b>go &lt;dir&gt;</b> / arrow keys — Move</div>
+      <div class="hp-row"><b>look / l</b> — Describe room</div>
+      <div class="hp-row"><b>take &lt;item&gt;</b> — Pick up item</div>
+      <div class="hp-row"><b>take all</b> — Pick up everything</div>
+      <div class="hp-row"><b>use &lt;item&gt;</b> — Use consumable</div>
+      <div class="hp-row"><b>equip &lt;item&gt;</b> — Equip weapon/armor</div>
+      <div class="hp-row"><b>drop &lt;item&gt;</b> — Drop item</div>
+      <div class="hp-row"><b>inventory / i</b> — Show inventory</div>
+      <div class="hp-row"><b>stats</b> — Show stats</div>
+      <div class="hp-row"><b>shop</b> — Open shop</div>
+      <div class="hp-row"><b>rest</b> — Rest (at camps &amp; safe rooms)</div>
+      <div class="hp-row"><b>M</b> — Toggle world map</div>
+      <div class="hp-row"><b>?</b> — This help panel</div>
+    </div>
+  </div>
+  <div class="hp-sect">
+    <div class="hp-head" onclick="toggleHelpSect('hzones')">Floors &amp; Zones <span id="hzones-arr">▸</span></div>
+    <div class="hp-body" id="hzones">
+      <div class="hp-row"><b>Floor I</b> Castle &amp; Forest — starting area</div>
+      <div class="hp-row"><b>Floor II</b> Underground — south from Swamp Depths</div>
+      <div class="hp-row"><b>Floor III</b> Haunted Village — west from Abandoned Camp</div>
+      <div class="hp-row"><b>Floor IV</b> Sky Castle — east from Armory</div>
+      <div class="hp-row"><b>Floor V</b> Realm of Chaos — east from Celestial Hall (Bogdan must be defeated first)</div>
+      <div class="hp-row" style="margin-top:6px"><b>Shops:</b> Market (F1), Crystal Cavern (F2), Floating Market (F4)</div>
+      <div class="hp-row"><b>Rest:</b> Abandoned Camp, Haunted Inn, Celestial Hall</div>
+    </div>
+  </div>
+  <div class="hp-sect">
+    <div class="hp-head" onclick="toggleHelpSect('hfx')">Status Effects <span id="hfx-arr">▸</span></div>
+    <div class="hp-body" id="hfx">
+      <div class="hp-row" style="color:#c0392b"><b>Bleed</b> 5dmg/turn — Skeleton, Vampire, swords</div>
+      <div class="hp-row" style="color:#27ae60"><b>Poison</b> 3dmg/turn + -10% ATK — Spider, Wraith, Void Wraith</div>
+      <div class="hp-row" style="color:#e67e22"><b>Burn</b> 6dmg/turn — Bogdan, Chaos Beast, Chaos Shard</div>
+      <div class="hp-row" style="color:#f0c040"><b>Blind</b> -20% accuracy — Cave Bat, Cloud Giant, Wind Staff</div>
+      <div class="hp-row" style="color:#8e44ad"><b>Confuse</b> Enemy first -10% acc — Banshee</div>
+      <div class="hp-row" style="margin-top:6px">Health Potion / Elixir / Chaos Elixir cures all effects.</div>
+    </div>
+  </div>
+  <div class="hp-sect">
+    <div class="hp-head" onclick="toggleHelpSect('hwx')">Weather Effects <span id="hwx-arr">▸</span></div>
+    <div class="hp-body" id="hwx">
+      <div class="hp-row"><b>Darkness</b> -5% accuracy (Deep Forest)</div>
+      <div class="hp-row"><b>Fog</b> -5% accuracy (Swamp)</div>
+      <div class="hp-row"><b>Fog &amp; Slow</b> -5% acc, enemy first (Swamp Depths)</div>
+      <div class="hp-row"><b>Curse</b> -10% ATK &amp; DEF (Haunted Village)</div>
+      <div class="hp-row"><b>Darkness &amp; Curse</b> -10% acc + curse (Cemetery, Manor)</div>
+      <div class="hp-row"><b>Rain</b> -10% acc, 5% enemy first (Sky Bridge)</div>
+      <div class="hp-row"><b>Storm</b> -5% ATK &amp; DEF (Storm Spire)</div>
+      <div class="hp-row"><b>Chaos Burn</b> 3dmg/turn unless Dragon Scale+ (Chaos Gate)</div>
+      <div class="hp-row"><b>Dense Fog</b> -15% accuracy (Twisted Forest)</div>
+      <div class="hp-row"><b>Distortion</b> 20% chance ATK/DEF swap (Realm Core)</div>
+      <div class="hp-row" style="margin-top:6px">Weather is environmental — potions do NOT cure it.</div>
+    </div>
+  </div>
+  <div class="hp-close" onclick="toggleHelp()">&#10005; Close Help</div>
+</div>
+
+<!-- ZONE ART MODAL -->
+<div id="art-modal" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:150;align-items:center;justify-content:center;cursor:pointer;">
+  <div id="art-inner" style="width:min(700px,90vw);position:relative;pointer-events:none;"></div>
+  <div style="position:absolute;bottom:20px;font-size:11px;color:#444;font-family:'Share Tech Mono',monospace;">Click anywhere to close</div>
+</div>
+
+<!-- COMBAT ITEM PICKER -->
+<div id="item-picker" style="display:none;position:fixed;bottom:70px;right:280px;background:#0f0f0f;border:1px solid #2a1e10;padding:10px 14px;z-index:50;min-width:220px;max-height:300px;overflow-y:auto;">
+  <div style="font-family:'Cinzel',serif;font-size:10px;color:#6a5020;margin-bottom:8px;letter-spacing:.1em;">USE ITEM — click to use</div>
+  <div id="item-picker-list"></div>
+  <div onclick="closeItemPicker()" style="font-size:11px;color:#444;cursor:pointer;margin-top:8px;border-top:1px solid #1a1408;padding-top:6px;">Cancel</div>
+</div>
+
+<!-- ZONE IMAGE MODAL -->
+<div id="zone-modal" onclick="closeZoneModal()">
+  <div id="zone-modal-img" onclick="event.stopPropagation()"></div>
+  <div id="zone-modal-lbl"></div>
+  <div id="zone-modal-close" onclick="closeZoneModal()">[ Click anywhere to close ]</div>
+</div>
+
+<!-- CHAOS REALM TRANSITION SCREEN -->
+<div class="endscr" id="chaos-scr" style="background:#000;">
+  <div style="position:absolute;inset:0;overflow:hidden;opacity:0.7;">
+    <svg width="100%" height="100%" viewBox="0 0 272 185" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="chg2" cx="50%" cy="50%"><stop offset="0%" stop-color="#1a0030"/><stop offset="100%" stop-color="#060010"/></radialGradient></defs><rect width="272" height="185" fill="url(#chg2)"/><polygon points="30,10 50,60 10,60" fill="#2a0050" opacity="0.6"/><polygon points="242,15 262,55 222,55" fill="#2a0050" opacity="0.5"/><polygon points="100,0 130,45 70,45" fill="#200040" opacity="0.5"/><polygon points="0,100 30,160 0,185" fill="#1a0040" opacity="0.7"/><polygon points="272,80 272,140 242,110" fill="#1a0040" opacity="0.6"/><line x1="0" y1="40" x2="272" y2="145" stroke="#c040f0" stroke-width="0.4" opacity="0.3"/><line x1="272" y1="40" x2="0" y2="145" stroke="#c040f0" stroke-width="0.4" opacity="0.3"/><line x1="136" y1="0" x2="136" y2="185" stroke="#c040f0" stroke-width="0.3" opacity="0.2"/><line x1="0" y1="92" x2="272" y2="92" stroke="#c040f0" stroke-width="0.3" opacity="0.2"/><circle cx="136" cy="92" r="50" fill="none" stroke="#c040f0" stroke-width="0.5" opacity="0.4"/><circle cx="136" cy="92" r="30" fill="none" stroke="#c040f0" stroke-width="0.5" opacity="0.3"/><circle cx="136" cy="92" r="12" fill="#c040f0" opacity="0.08"/><circle cx="40" cy="30" r="3" fill="#c040f0" opacity="0.5"/><circle cx="232" cy="25" r="2" fill="#c040f0" opacity="0.5"/><circle cx="80" cy="155" r="2.5" fill="#c040f0" opacity="0.4"/><circle cx="200" cy="160" r="2" fill="#c040f0" opacity="0.4"/></svg>
+  </div>
+  <div style="position:relative;z-index:1;text-align:center;padding:40px;max-width:600px;">
+    <div style="font-family:'Cinzel',serif;font-size:clamp(10px,1.5vw,13px);letter-spacing:.4em;color:#8040a0;margin-bottom:20px;">FLOOR V — REALM OF CHAOS</div>
+    <div style="font-family:'Cinzel',serif;font-size:clamp(18px,3vw,36px);font-weight:900;color:#c040f0;text-shadow:0 0 40px rgba(192,64,240,.8);margin-bottom:28px;line-height:1.4;">The rift is spreading outwards,<br>consuming reality.</div>
+    <div style="font-size:clamp(13px,1.8vw,16px);color:#9060b0;line-height:1.9;margin-bottom:36px;font-family:'Share Tech Mono',monospace;">Nothing here is as it should be.<br><em style="color:#c040f0;">Reality itself has forgotten how to exist.</em></div>
+    <button class="e-btn" onclick="dismissChaosScreen()" style="border-color:#c040f0;color:#c040f0;">Enter the Chaos &rarr;</button>
+  </div>
+</div>
+
+<!-- WIN SCREEN (Bogdan in throne room) -->
+<div class="endscr" id="win-scr">
+  <div style="font-size:52px">&#x1F409;</div>
+  <div class="e-title" style="color:var(--gold)">Bogdan Falls!</div>
+  <div class="e-sub">The Dragon King is defeated... but as he crumbles, his spirit twists and tears a rift in reality. <em>His true power has fled to the Realm of Chaos.</em> The real battle is not over.</div>
+  <div class="e-stats" id="win-stats"></div>
+  <button class="e-btn" onclick="dismissPartialWin()">Continue to the Realm of Chaos &rarr;</button>
+  <button class="e-btn" onclick="location.reload()" style="margin-top:4px;font-size:11px;border-color:#333">Quit &amp; Play Again</button>
+</div>
+
+<!-- TRUE WIN SCREEN -->
+<div class="endscr" id="true-win-scr">
+  <div style="font-size:52px"><i class="ph-fill ph-crown" style="color:#c040f0;font-size:80px"></i></div>
+  <div class="e-title" style="color:#c040f0">TRUE VICTORY</div>
+  <div class="e-sub">Bogdan Reborn is destroyed. Chaos retreats. Reality mends itself. You are not just a hero — you are legend.</div>
+  <div class="e-stats" id="true-win-stats"></div>
+  <button class="e-btn" onclick="location.reload()">Play Again</button>
+</div>
+
+<!-- DEATH SCREEN -->
+<div class="endscr" id="die-scr">
+  <div style="font-size:52px"><i class="ph-fill ph-skull" style="color:#c0392b"></i></div>
+  <div class="e-title" style="color:var(--red)">YOU DIED</div>
+  <div class="e-sub">Your journey ends here, adventurer. The realm remains in darkness.</div>
+  <div class="e-stats" id="die-stats"></div>
+  <button class="e-btn" onclick="location.reload()">Try Again</button>
+</div>
+
+<!-- MAP MODAL -->
+<div id="map-modal" onclick="toggleMap()">
+  <div id="map-box" onclick="event.stopPropagation()">
+    <div id="map-title">
+      <span>Dragon's Keep — World Map</span>
+      <span id="map-close" onclick="toggleMap()">[M] Close</span>
+    </div>
+    <canvas id="map-canvas-big"></canvas>
+    <div id="map-legend">
+      <div class="ml-item"><div class="ml-dot" style="background:#c07820"></div>Castle</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#27ae60"></div>Forest</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#2980b9"></div>Underground</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#8e44ad"></div>Haunted</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#1D9E75"></div>Sky Castle</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#c040f0"></div>Chaos</div>
+      <div class="ml-item"><div class="ml-dot" style="background:transparent;border:1.5px solid #f0c040"></div>You are here</div>
+      <div class="ml-item"><div class="ml-dot" style="background:transparent;border:1.5px solid #c0392b"></div>Boss</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#f0c040;border-radius:50%"></div>Shop</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ╔═════════════════════════════════════════════════════════╗
+// ║              DRAGON'S KEEP — SOURCE MAP                 ║
+// ║                                                         ║
+// ║  § 1   L 358   FLOOR DATA          scaling per zone     ║
+// ║  § 2   L 397   ITEMS               all item definitions ║
+// ║  § 3   L 422   ENEMIES             base stats           ║
+// ║  § 4   L 446   STATUS EFFECTS      effects & weapons    ║
+// ║  § 5   L 467   SHOP DATA           3 shop inventories   ║
+// ║  § 6   L 486   ROOMS               all 36 rooms         ║
+// ║  § 7   L 537   ZONE SVG ARTWORK    inline backgrounds   ║
+// ║  § 8   L 552   MAP DATA            coords & connections ║
+// ║  § 9   L 611   WEATHER             env effects per room ║
+// ║  § 10  L 651   GAME STATE          G obj, player, utils ║
+// ║  § 11  L 730   QOL FUNCTIONS       panels, compass...   ║
+// ║  § 12  L 871   ZONE DISPLAY        setZone, overlays    ║
+// ║  § 13  L 896   STATS PANEL         renderStats          ║
+// ║  § 14  L 949   MINIMAP & MAP       drawMap, toggleMap   ║
+// ║  § 15  L1133   COMBAT SYSTEM       all combat logic     ║
+// ║  § 16  L1380   COMMANDS            doGo, doTake etc.    ║
+// ║  § 17  L1706   TITLE & INPUT       keyboard, game start ║
+// ║                                                         ║
+// ║  To jump to a section: Ctrl+F → "§ N"                  ║
+// ╚═════════════════════════════════════════════════════════╝
+// ─────────────────────────────────────────────────────
+// § 1  FLOOR DATA
+//      Scaling multipliers, expected player level per zone
+// ─────────────────────────────────────────────────────
+const FLOOR_DATA = {
+  castle:      {floor:1, label:"Floor I",   color:"#d4a843", hpMult:1.0, atkMult:1.0, defBonus:0, expectedLevel:2},
+  forest:      {floor:1, label:"Floor I",   color:"#d4a843", hpMult:1.0, atkMult:1.0, defBonus:0, expectedLevel:2},
+  underground: {floor:2, label:"Floor II",  color:"#4a7aaa", hpMult:1.3, atkMult:1.2, defBonus:2, expectedLevel:4},
+  haunted:     {floor:3, label:"Floor III", color:"#8e44ad", hpMult:1.6, atkMult:1.4, defBonus:4, expectedLevel:6},
+  sky:         {floor:4, label:"Floor IV",  color:"#2980b9", hpMult:2.0, atkMult:1.7, defBonus:6, expectedLevel:8},
+  chaos:       {floor:5, label:"Floor V",   color:"#c040f0", hpMult:1.8, atkMult:1.5, defBonus:8, expectedLevel:10},
+};
+
+// Returns a scaled copy of an enemy for the given zone and player level
+function getScaledEnemy(enemyId, zone, playerLevel) {
+  const base = ENEMIES[enemyId];
+  if (!base) return null;
+  // Final bosses are never scaled — they are already tuned
+  if (enemyId === 'dragon_king' || enemyId === 'bogdan_reborn' || enemyId === 'cloud_giant') {
+    return Object.assign({}, base, {id: enemyId, effects: {}});
+  }
+  const fd = FLOOR_DATA[zone] || FLOOR_DATA.castle;
+
+  // Over-level boost: 5% per level above expected
+  const levelOver = Math.max(0, playerLevel - fd.expectedLevel);
+  const levelBoost = 1 + levelOver * 0.05;
+
+  const scaledHp   = Math.round(base.hp      * fd.hpMult  * levelBoost);
+  const scaledAtk  = Math.round(base.attack  * fd.atkMult * levelBoost);
+  const scaledDef  = base.defense + fd.defBonus;
+
+  return Object.assign({}, base, {
+    id: enemyId,
+    hp: scaledHp, max_hp: scaledHp,
+    attack: scaledAtk, defense: scaledDef,
+    effects: {},
+  });
+}
+
+// ─────────────────────────────────────────────────────
+// § 2  ITEMS
+//      All item definitions: consumables, weapons, armor, currency
+// ─────────────────────────────────────────────────────
+const ITEMS = {
+  health_potion:  {name:"Health Potion",     desc:"Restores 40 HP. Cures all status effects.",   type:"consumable", effect:{hp:40},                    value:15},
+  elixir:         {name:"Elixir",            desc:"Restores 80 HP. Cures all status effects.",    type:"consumable", effect:{hp:80},                    value:35},
+  chaos_elixir:   {name:"Chaos Elixir",      desc:"Restores 120 HP. Cures all status effects.",   type:"consumable", effect:{hp:120},                   value:60},
+  cave_torch:     {name:"Cave Torch",        desc:"A warm torch. Restores 20 HP.",                type:"consumable", effect:{hp:20},                    value:8},
+  magic_scroll:   {name:"Magic Scroll",      desc:"One-use: blasts enemy for 30 damage.",         type:"consumable", effect:{enemy_damage:30},          value:40},
+  poison_scroll:  {name:"Poison Scroll",     desc:"One-use: poisons enemy (3dmg/turn, -10% ATK, 2-5 turns).", type:"consumable", effect:{inflict:'poison'}, value:40},
+  burn_scroll:    {name:"Burn Scroll",       desc:"One-use: burns enemy (6dmg/turn, 2-5 turns).", type:"consumable", effect:{inflict:'burn'},           value:40},
+  blind_scroll:   {name:"Blind Scroll",      desc:"One-use: blinds enemy (-20% accuracy, 2-5 turns).", type:"consumable", effect:{inflict:'blind'},    value:40},
+  rusty_sword:    {name:"Rusty Sword",       desc:"Old blade. +5 Attack. 5% bleed on hit.",       type:"weapon",     effect:{attack:5},                 value:20},
+  steel_sword:    {name:"Steel Sword",       desc:"Well-forged blade. +10 Attack. 5% bleed on hit.", type:"weapon",  effect:{attack:10},                value:45},
+  silver_dagger:  {name:"Silver Dagger",     desc:"Deadly to undead. +8 Attack. 10% bleed on hit.", type:"weapon",  effect:{attack:8},                  value:38},
+  wind_staff:     {name:"Wind Staff",        desc:"Sky magic. +13 Attack. 10% blind on hit.",     type:"weapon",     effect:{attack:13},                value:60},
+  chaos_shard:    {name:"Chaos Shard",       desc:"Blade of pure chaos. +16 Attack. 8% burn on hit.", type:"weapon", effect:{attack:16},               value:80},
+  iron_shield:    {name:"Iron Shield",       desc:"Sturdy shield. +4 Defense.",                   type:"armor",      effect:{defense:4},                value:30},
+  chainmail:      {name:"Chainmail",         desc:"Interlocked rings. +5 Defense.",               type:"armor",      effect:{defense:5},                value:50},
+  dragon_scale_armor:   {name:"Dragon Scale Armor",desc:"Scales of a fallen dragon. +10 Defense.",     type:"armor",      effect:{defense:10},               value:80},
+  void_armor:     {name:"Void Armor",        desc:"Forged from solidified darkness. +12 Defense.", type:"armor",    effect:{defense:12},               value:90},
+  gold_coin:      {name:"Gold Coin",         desc:"Shiny and valuable.",                          type:"currency",   effect:{gold:5},                   value:5},
+};
+
+// ─────────────────────────────────────────────────────
+// § 3  ENEMIES
+//      Base stats (scaled at runtime by getScaledEnemy)
+// ─────────────────────────────────────────────────────
+const ENEMIES = {
+  goblin:        {name:"Goblin",                hp:30,  max_hp:30,  attack:6,  defense:2,  xp:20,  gold:10,  desc:"A small vicious creature with a rusty blade.",                                          status:null},
+  wolf:          {name:"Shadow Wolf",           hp:45,  max_hp:45,  attack:10, defense:3,  xp:35,  gold:5,   desc:"A massive black wolf with glowing red eyes.",                                           status:null},
+  skeleton:      {name:"Skeleton Soldier",      hp:35,  max_hp:35,  attack:8,  defense:4,  xp:25,  gold:8,   desc:"A rattling skeleton in rusty armour, sword raised.",                                    status:{effect:'bleed',   chance:0.05}},
+  giant_spider:  {name:"Giant Spider",          hp:50,  max_hp:50,  attack:16, defense:3,  xp:40,  gold:12,  desc:"A massive black spider, fangs dripping with venom.",                                   status:{effect:'poison',  chance:0.08}},
+  troll:         {name:"Cave Troll",            hp:70,  max_hp:70,  attack:22, defense:6,  xp:60,  gold:20,  desc:"A hulking troll that hits hard and takes a beating.",                                   status:null},
+  wraith:        {name:"Wraith",                hp:55,  max_hp:55,  attack:20, defense:2,  xp:50,  gold:15,  desc:"A ghostly figure that phases in and out of reality.",                                   status:{effect:'poison',  chance:0.08}},
+  cave_bat:      {name:"Giant Cave Bat",        hp:25,  max_hp:25,  attack:8,  defense:1,  xp:15,  gold:5,   desc:"A massive bat screeching from the darkness above.",                                     status:{effect:'blind',   chance:0.12}},
+  stone_golem:   {name:"Stone Golem",           hp:85,  max_hp:85,  attack:20, defense:12, xp:70,  gold:25,  desc:"A hulking construct of ancient stone, brought to life.",                                status:null},
+  vampire:       {name:"Vampire",               hp:65,  max_hp:65,  attack:18, defense:6,  xp:55,  gold:20,  desc:"A pale figure with crimson eyes who drains your life force.",                           status:{effect:'bleed',   chance:0.10}},
+  banshee:       {name:"Banshee",               hp:40,  max_hp:40,  attack:22, defense:2,  xp:50,  gold:15,  desc:"A wailing spirit whose scream tears through your mind.",                                status:{effect:'confuse', chance:0.12}},
+  storm_eagle:   {name:"Storm Eagle",           hp:60,  max_hp:60,  attack:17, defense:7,  xp:55,  gold:18,  desc:"A colossal eagle crackling with lightning in its talons.",                              status:null},
+  cloud_giant:   {name:"Cloud Giant",           hp:200, max_hp:200, attack:35, defense:15, xp:90,  gold:35,  desc:"A towering giant of living storm cloud and thunder.",                                   status:{effect:'blind',   chance:0.10}},
+  dragon_king:   {name:"Bogdan the Dragon King",hp:250, max_hp:250, attack:30, defense:10, xp:200, gold:100, desc:"An ancient dragon on a crumbling throne. Bogdan has been waiting for you.",             status:{effect:'burn',    chance:0.10}},
+  demon_scout:   {name:"Demon Scout",           hp:180, max_hp:180, attack:32, defense:12, xp:80,  gold:30,  desc:"A lithe demon that tears through reality with clawed hands.",                           status:null},
+  chaos_beast:   {name:"Chaos Beast",           hp:225, max_hp:225, attack:36, defense:13, xp:100, gold:40,  desc:"A creature of pure chaotic energy, constantly shifting form.",                          status:{effect:'burn',    chance:0.10}},
+  void_wraith:   {name:"Void Wraith",           hp:210, max_hp:210, attack:38, defense:8,  xp:90,  gold:35,  desc:"A wraith born from the void between realities. Strikes with terrible force.",           status:{effect:'poison',  chance:0.12}},
+  bogdan_reborn: {name:"Bogdan Reborn",         hp:400, max_hp:400, attack:45, defense:20, xp:500, gold:200, desc:"Bogdan's spirit, reborn as a demon lord of pure chaos. His true and terrible form.",    status:{effect:'both',    chance:0.15}},
+};
+
+// ─────────────────────────────────────────────────────
+// § 4  STATUS EFFECTS
+//      EFFECT_INFO, WEAPON_STATUS definitions
+// ─────────────────────────────────────────────────────
+const EFFECT_INFO = {
+  bleed:  {label:'Bleeding',  color:'#c0392b', icon:'<i class="ph ph-drop"></i>', desc:'5 damage per turn. Cured by health potion.'},
+  poison: {label:'Poisoned',  color:'#27ae60', icon:'<i class="ph ph-skull"></i>',   desc:'3 damage/turn + 10% attack reduced. Cured by health potion.'},
+  burn:   {label:'Burning',   color:'#e67e22', icon:'<i class="ph ph-fire"></i>', desc:'6 damage per turn. Cured by health potion.'},
+  blind:  {label:'Blinded',   color:'#f0c040', icon:'<i class="ph ph-eye-slash"></i>', desc:'-20% accuracy. Cured by health potion.'},
+  confuse:{label:'Confused',  color:'#8e44ad', icon:'<i class="ph ph-spiral"></i>', desc:'Enemy attacks first, -10% accuracy. Cured by health potion.'},
+};
+
+// Weapon status effects on player hit
+const WEAPON_STATUS = {
+  rusty_sword:   {effect:'bleed',  chance:0.07},
+  steel_sword:   {effect:'bleed',  chance:0.09},
+  silver_dagger: {effect:'bleed',  chance:0.14},
+  wind_staff:    {effect:'blind',  chance:0.15},
+  chaos_shard:   {effect:'burn',   chance:0.15},
+};
+
+// ─────────────────────────────────────────────────────
+// § 5  SHOP DATA
+//      3 shops: Market (F1), Crystal Cavern (F2), Floating Market (F4)
+// ─────────────────────────────────────────────────────
+const SHOP_DATA = {
+  market: {
+    name:'Wandering Merchant', room:'market',
+    items:{health_potion:15,elixir:35,cave_torch:8,rusty_sword:20,silver_dagger:38,iron_shield:30,magic_scroll:40,chainmail:50},
+  },
+  crystal_cavern: {
+    name:'Underground Trader', room:'crystal_cavern',
+    items:{health_potion:15,elixir:35,cave_torch:8,chainmail:50,magic_scroll:40,poison_scroll:40},
+  },
+  floating_market: {
+    name:'The Floating Market', room:'floating_market',
+    items:{elixir:35,health_potion:15,magic_scroll:40,burn_scroll:40,blind_scroll:40,silver_dagger:38,dragon_scale_armor:80},
+  },
+};
+
+// ─────────────────────────────────────────────────────
+// § 6  ROOMS
+//      All 36 rooms: exits, items, enemies, zone assignment
+// ─────────────────────────────────────────────────────
+const ROOMS = {
+  // ── FLOOR 1: CASTLE ──
+  entrance:      {name:"Castle Entrance",      desc:"You stand at the crumbling gates of an ancient castle. Torches flicker along mossy stone walls. A cold wind howls from the north.",             exits:{north:"hallway",east:"courtyard",west:"market",south:"forest_path"}, items:["rusty_sword"],                          enemy:null,           zone:"castle"},
+  market:        {name:"Wandering Merchant",   desc:"A hooded merchant sits beside a lantern. 'Buy something, will you?' he rasps.",                                                                exits:{east:"entrance"},                                                     items:[],                                       enemy:null,           zone:"castle"},
+  hallway:       {name:"Dark Hallway",         desc:"A long corridor stretches before you. Portraits of forgotten kings stare down with empty eyes. You hear growling to the north.",               exits:{south:"entrance",north:"throne_room",east:"library",west:"barracks"}, items:[],                                       enemy:"goblin",       zone:"castle"},
+  barracks:      {name:"Old Barracks",         desc:"Rows of rotting bunk beds line the walls. Rusted armour hangs from stands. A skeleton soldier stirs as you enter.",                            exits:{east:"hallway",north:"armory"},                                       items:["steel_sword"],                          enemy:"skeleton",     zone:"castle"},
+  armory:        {name:"Castle Armory",        desc:"Weapon racks line every wall, mostly empty. A guard wolf circles the room. A locked door to the east bears a sky symbol.",                    exits:{south:"barracks",east:"sky_bridge"},                                  items:["iron_shield","chainmail","gold_coin"],   enemy:"wolf",         zone:"castle"},
+  courtyard:     {name:"Overgrown Courtyard",  desc:"Cracked stone tiles overtaken by wild vines. A dried-up fountain sits in the center. Something rustles in the bushes.",                       exits:{west:"entrance",north:"library",south:"swamp",east:"garden"},         items:[],                                       enemy:"wolf",         zone:"castle"},
+  garden:        {name:"Poisoned Garden",      desc:"Dark thorned plants cover everything. Black flowers bloom in eerie silence. A giant spider descends from above.",                             exits:{west:"courtyard"},                                                    items:[],                                       enemy:"giant_spider", zone:"castle"},
+  library:       {name:"Ancient Library",      desc:"Towering bookshelves line every wall. A faint magical glow emanates from a tome on the floor.",                                                exits:{west:"hallway",south:"courtyard",north:"study",east:"chapel"},        items:["magic_scroll"],                         enemy:null,           zone:"castle"},
+  chapel:        {name:"Desecrated Chapel",    desc:"Broken pews and shattered stained glass litter the floor. An altar glows faintly. A wraith drifts toward you.",                               exits:{west:"library"},                                                      items:["health_potion","gold_coin","gold_coin","gold_coin","gold_coin"], enemy:"wraith", zone:"castle"},
+  study:         {name:"The Wizard's Study",   desc:"Beakers and scrolls cover every surface. A crystal ball pulses with dim light.",                                                               exits:{south:"library",north:"tower_stairs"},                                items:["magic_scroll"],                         enemy:"skeleton",     zone:"castle"},
+  tower_stairs:  {name:"Tower Staircase",      desc:"A spiraling staircase winds upward into darkness. The air grows colder with every step. A deep rumble echoes above.",                         exits:{south:"study",up:"throne_room"},                                      items:["health_potion","gold_coin"],             enemy:"troll",        zone:"castle"},
+  throne_room:   {name:"The Throne Room",      desc:"A massive chamber. Bones litter the floor. On the throne sits Bogdan the Dragon King — he was expecting you.",                                exits:{south:"hallway"},                                                     items:["gold_coin","gold_coin","gold_coin","gold_coin","gold_coin"], enemy:"dragon_king", zone:"castle"},
+  // ── FLOOR 1: FOREST ──
+  forest_path:   {name:"Forest Path",          desc:"A narrow trail winds through gnarled trees. Shadows move between the branches. Something watches from the darkness.",                          exits:{north:"entrance",south:"deep_forest",east:"swamp"},                   items:["health_potion"],                        enemy:"goblin",       zone:"forest"},
+  deep_forest:   {name:"Deep Forest",          desc:"The trees grow dense here, blocking out the sky. A faint glimmer on the ground catches your eye.",                                             exits:{north:"forest_path",west:"abandoned_camp"},                           items:["gold_coin","gold_coin"],                 enemy:"wolf",         zone:"forest"},
+  abandoned_camp:{name:"Abandoned Camp",       desc:"The remains of a campfire still smolder. A rusted chest sits in the corner.",                                                                  exits:{east:"deep_forest",west:"village_road"},                              items:["gold_coin","gold_coin","iron_shield"],   enemy:null,           zone:"forest"},
+  swamp:         {name:"Murky Swamp",          desc:"Thick fog clings to the ground. The air smells of rot. Every step sinks slightly into the mud.",                                               exits:{west:"forest_path",north:"courtyard",south:"swamp_depths"},           items:[],                                       enemy:"goblin",       zone:"forest"},
+  swamp_depths:  {name:"Swamp Depths",         desc:"The swamp grows darker. Twisted roots rise like grasping hands. A troll lurks in the murk ahead.",                                             exits:{north:"swamp",south:"cave_entrance"},                                 items:["health_potion","magic_scroll"],          enemy:"troll",        zone:"forest"},
+  // ── FLOOR 2: UNDERGROUND ──
+  cave_entrance: {name:"Cave Entrance",        desc:"A gaping maw in the earth leads downward. Cold damp air rushes up. The walls glisten with moisture. The floor difficulty increases here.",     exits:{north:"swamp_depths",south:"cave_tunnels"},                           items:["cave_torch"],                           enemy:"cave_bat",     zone:"underground"},
+  cave_tunnels:  {name:"Cave Tunnels",         desc:"Twisting passages carved by ancient water. Your torch barely pierces the darkness. Bats screech in the distance.",                             exits:{north:"cave_entrance",east:"crystal_cavern",west:"golem_chamber"},   items:[],                                       enemy:"cave_bat",     zone:"underground"},
+  crystal_cavern:{name:"Crystal Cavern",       desc:"Enormous crystals jut from floor and ceiling, casting prismatic light. Something glitters near the far wall.",                                 exits:{west:"cave_tunnels"},                                                 items:["elixir","gold_coin","gold_coin","gold_coin"], enemy:null,        zone:"underground"},
+  golem_chamber: {name:"Golem Chamber",        desc:"A vast circular room. Ancient runes glow on the walls. A construct of pure stone ignites its red eyes.",                                       exits:{east:"cave_tunnels",south:"deep_vault"},                              items:[],                                       enemy:"stone_golem",  zone:"underground"},
+  deep_vault:    {name:"Deep Vault",           desc:"The deepest chamber. Treasure remains here from long ago.",                                                                                    exits:{north:"golem_chamber"},                                               items:["gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","cave_torch","poison_scroll"], enemy:null, zone:"underground"},
+  // ── FLOOR 3: HAUNTED VILLAGE ──
+  village_road:  {name:"Village Road",         desc:"Cobblestones wind between crumbling buildings. Lanterns flicker on their own. Enemies are tougher here.",                                     exits:{east:"abandoned_camp",west:"cemetery",north:"haunted_inn"},           items:[],                                       enemy:"vampire",      zone:"haunted"},
+  cemetery:      {name:"Ancient Cemetery",     desc:"Cracked headstones stretch endlessly. Fresh soil mounds suggest recent disturbances. Wailing fills the air.",                                  exits:{east:"village_road",south:"cursed_manor"},                            items:["gold_coin","gold_coin","magic_scroll"],  enemy:"banshee",      zone:"haunted"},
+  haunted_inn:   {name:"The Haunted Inn",      desc:"A once-welcoming inn frozen in time. Tables still set. Food long rotted. A fireplace burns with cold blue flame.",                             exits:{south:"village_road"},                                                items:["elixir","gold_coin","gold_coin"],        enemy:null,           zone:"haunted"},
+  cursed_manor:  {name:"Cursed Manor",         desc:"A grand manor twisted by dark magic. Every mirror is shattered. Something lurks in the shadows of each room.",                                exits:{north:"cemetery",east:"village_square"},                              items:["silver_dagger"],                        enemy:"vampire",      zone:"haunted"},
+  village_square:{name:"Village Square",       desc:"The heart of the village, long abandoned. Gold coins litter the cobblestones.",                                                                exits:{west:"cursed_manor"},                                                 items:["gold_coin","gold_coin","gold_coin","health_potion","burn_scroll"], enemy:null, zone:"haunted"},
+  // ── FLOOR 4: SKY CASTLE ──
+  sky_bridge:    {name:"Sky Bridge",           desc:"A stone bridge stretching between clouds, thousands of feet in the air. A storm eagle circles overhead. The air is thinner here.",            exits:{west:"armory",east:"cloud_terrace"},                                  items:["gold_coin"],                            enemy:"storm_eagle",  zone:"sky"},
+  cloud_terrace: {name:"Cloud Terrace",        desc:"An open terrace built upon a solid cloud. The sky stretches endlessly. The air crackles with static electricity.",                             exits:{west:"sky_bridge",north:"sky_armory_upper",south:"storm_spire",east:"floating_market"}, items:["gold_coin","gold_coin"],  enemy:null, zone:"sky"},
+  floating_market:{name:"The Floating Market", desc:"A collection of platforms strung together with rope bridges, manned by a weathered sky merchant. How he got here, you don't want to know.",   exits:{west:"cloud_terrace"},                                                items:[],                                       enemy:null,           zone:"sky"},
+  sky_armory_upper:{name:"Sky Armory",         desc:"A floating armory stocked with weapons forged from lightning. Most have been taken, but something powerful remains.",                          exits:{south:"cloud_terrace"},                                               items:["wind_staff","dragon_scale_armor"],       enemy:"storm_eagle",  zone:"sky"},
+  storm_spire:   {name:"Storm Spire",          desc:"A towering spire of crystallised lightning. A figure of immense size turns to face you.",                                                      exits:{north:"cloud_terrace",east:"celestial_hall"},                         items:["health_potion","gold_coin","gold_coin"], enemy:"cloud_giant",  zone:"sky"},
+  celestial_hall:{name:"Celestial Hall",       desc:"A grand hall at the apex of the sky. Constellations painted on the ceiling. To the east, reality itself seems to crack and shimmer...",      exits:{west:"storm_spire",east:"chaos_gate"},                                items:["gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","blind_scroll"], enemy:null, zone:"sky"},
+  // ── FLOOR 5: REALM OF CHAOS ──
+  chaos_gate:    {name:"The Chaos Gate",       desc:"Reality tears apart at the seams here. The sky is the wrong color. The ground floats in pieces. You have crossed into the Realm of Chaos. Everything is more dangerous here.",   exits:{west:"celestial_hall",north:"shattered_plains"}, items:[],                       enemy:"demon_scout",  zone:"chaos"},
+  shattered_plains:{name:"Shattered Plains",   desc:"A vast plain where the ground exists in fragments suspended in void. Physics has no meaning. A chaos beast materialises from the static air.", exits:{south:"chaos_gate",north:"void_cathedral",east:"twisted_forest"},  items:["chaos_elixir","gold_coin","gold_coin"], enemy:"chaos_beast",  zone:"chaos"},
+  twisted_forest:{name:"Twisted Forest",       desc:"Trees made of crystallised screams. The bark pulses with dark energy. A void wraith slides between the trunks toward you.",                   exits:{west:"shattered_plains"},                                             items:["chaos_shard"],                          enemy:"void_wraith",  zone:"chaos"},
+  void_cathedral:{name:"Void Cathedral",       desc:"An inverted cathedral hanging from nothing. Dark energy pulses from the altar. A chaos beast guards the passage deeper.",                     exits:{south:"shattered_plains",north:"realm_core"},                         items:["void_armor","gold_coin","gold_coin","gold_coin"], enemy:"chaos_beast", zone:"chaos"},
+  realm_core:    {name:"The Realm Core",       desc:"The heart of chaos itself. Reality has completely ceased here. In the center, crackling with dark energy, stands Bogdan — reborn as a demon lord. His eyes lock with yours.",    exits:{south:"void_cathedral"},                      items:["gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","gold_coin","gold_coin"], enemy:"bogdan_reborn", zone:"chaos"},
+};
+
+// ─────────────────────────────────────────────────────
+// § 7  ZONE SVG ARTWORK
+//      Inline SVG backgrounds for each zone and combat state
+// ─────────────────────────────────────────────────────
+const ZONE_SVG = {
+  castle:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cg" cx="50%" cy="0%"><stop offset="0%" stop-color="#1a0e05"/><stop offset="100%" stop-color="#080503"/></radialGradient></defs><rect width="272" height="185" fill="url(#cg)"/><rect x="30" y="80" width="30" height="105" fill="#120c06"/><rect x="25" y="65" width="10" height="20" fill="#120c06"/><rect x="35" y="65" width="10" height="20" fill="#120c06"/><rect x="45" y="70" width="10" height="15" fill="#120c06"/><rect x="100" y="40" width="70" height="145" fill="#0d0904"/><rect x="95" y="22" width="12" height="22" fill="#0d0904"/><rect x="107" y="22" width="12" height="22" fill="#0d0904"/><rect x="119" y="22" width="12" height="22" fill="#0d0904"/><rect x="131" y="22" width="12" height="22" fill="#0d0904"/><rect x="143" y="22" width="12" height="22" fill="#0d0904"/><rect x="155" y="22" width="12" height="22" fill="#0d0904"/><rect x="200" y="60" width="40" height="125" fill="#120c06"/><rect x="195" y="42" width="12" height="22" fill="#120c06"/><rect x="207" y="42" width="12" height="22" fill="#120c06"/><rect x="219" y="42" width="12" height="22" fill="#120c06"/><rect x="231" y="42" width="12" height="22" fill="#120c06"/><circle cx="135" cy="30" r="2" fill="#d4a843" opacity="0.6"/><rect x="25" y="100" width="6" height="10" fill="#c07820" opacity="0.3"/></svg>`,
+  forest:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><rect width="272" height="185" fill="#04140a"/><polygon points="0,185 40,70 80,185" fill="#061a0a"/><polygon points="40,185 80,50 120,185" fill="#041206"/><polygon points="90,185 125,75 160,185" fill="#061a0a"/><polygon points="140,185 175,45 210,185" fill="#041206"/><polygon points="190,185 225,65 260,185" fill="#061a0a"/><circle cx="136" cy="28" r="18" fill="#1a1408" opacity="0.9"/><circle cx="136" cy="28" r="10" fill="#d4a843" opacity="0.06"/><circle cx="50" cy="45" r="1" fill="#d4a843" opacity="0.5"/><circle cx="210" cy="35" r="1.5" fill="#d4a843" opacity="0.4"/></svg>`,
+  underground:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><rect width="272" height="185" fill="#04040f"/><polygon points="0,0 30,60 60,0" fill="#08082a"/><polygon points="50,0 80,80 110,0" fill="#06061a"/><polygon points="100,0 130,70 160,0" fill="#08082a"/><polygon points="150,0 175,85 200,0" fill="#06061a"/><polygon points="195,0 225,65 255,0" fill="#08082a"/><polygon points="0,185 25,130 50,185" fill="#08082a"/><polygon points="60,185 90,120 120,185" fill="#06061a"/><polygon points="130,185 155,115 180,185" fill="#08082a"/><polygon points="190,185 215,125 240,185" fill="#06061a"/><circle cx="80" cy="95" r="8" fill="#1a1a5a" opacity="0.6"/><circle cx="80" cy="95" r="4" fill="#3030aa" opacity="0.4"/><circle cx="180" cy="85" r="6" fill="#5a1a5a" opacity="0.5"/></svg>`,
+  haunted:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><rect width="272" height="185" fill="#0a0510"/><rect x="40" y="90" width="25" height="95" fill="#0d0618"/><polygon points="40,90 52,65 65,90" fill="#0d0618"/><rect x="37" y="78" width="8" height="14" fill="#0d0618"/><rect x="49" y="78" width="8" height="14" fill="#0d0618"/><rect x="110" y="65" width="50" height="120" fill="#080412"/><polygon points="110,65 135,38 160,65" fill="#080412"/><rect x="105" y="54" width="10" height="16" fill="#080412"/><rect x="117" y="54" width="10" height="16" fill="#080412"/><rect x="143" y="54" width="10" height="16" fill="#080412"/><rect x="155" y="54" width="10" height="16" fill="#080412"/><rect x="190" y="100" width="30" height="85" fill="#0d0618"/><polygon points="190,100 205,78 220,100" fill="#0d0618"/><rect x="55" y="138" width="6" height="47" fill="#0d0618"/><rect x="53" y="130" width="10" height="12" fill="#0d0618"/><rect x="80" y="146" width="5" height="39" fill="#0d0618"/><rect x="78" y="138" width="9" height="11" fill="#0d0618"/><circle cx="50" cy="32" r="14" fill="#1a0d28" opacity="0.9"/><ellipse cx="136" cy="170" rx="60" ry="16" fill="#200a40" opacity="0.4"/></svg>`,
+  sky:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#040e1a"/><stop offset="100%" stop-color="#06152a"/></linearGradient></defs><rect width="272" height="185" fill="url(#sg)"/><ellipse cx="60" cy="130" rx="50" ry="22" fill="#0a1e30" opacity="0.8"/><ellipse cx="50" cy="122" rx="35" ry="18" fill="#0d2540"/><ellipse cx="165" cy="150" rx="60" ry="24" fill="#0a1e30" opacity="0.8"/><ellipse cx="155" cy="142" rx="42" ry="20" fill="#0d2540"/><ellipse cx="240" cy="120" rx="40" ry="18" fill="#0a1e30" opacity="0.8"/><rect x="90" y="78" width="90" height="12" fill="#0a1828" opacity="0.6"/><rect x="80" y="84" width="8" height="101" fill="#0a1828"/><rect x="182" y="84" width="8" height="101" fill="#0a1828"/><rect x="105" y="58" width="60" height="30" fill="#0a1828"/><rect x="100" y="43" width="12" height="20" fill="#0a1828"/><rect x="113" y="43" width="12" height="20" fill="#0a1828"/><rect x="145" y="43" width="12" height="20" fill="#0a1828"/><rect x="158" y="43" width="12" height="20" fill="#0a1828"/><circle cx="30" cy="28" r="1.5" fill="#7ac0f0" opacity="0.6"/><circle cx="200" cy="22" r="1.5" fill="#7ac0f0" opacity="0.5"/></svg>`,
+  chaos:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="chg" cx="50%" cy="50%"><stop offset="0%" stop-color="#1a0030"/><stop offset="100%" stop-color="#060010"/></radialGradient></defs><rect width="272" height="185" fill="url(#chg)"/><polygon points="30,10 50,60 10,60" fill="#2a0050" opacity="0.6"/><polygon points="242,15 262,55 222,55" fill="#2a0050" opacity="0.5"/><polygon points="100,0 130,45 70,45" fill="#200040" opacity="0.5"/><polygon points="0,100 30,160 0,185" fill="#1a0040" opacity="0.7"/><polygon points="272,80 272,140 242,110" fill="#1a0040" opacity="0.6"/><line x1="0" y1="40" x2="272" y2="145" stroke="#c040f0" stroke-width="0.4" opacity="0.2"/><line x1="272" y1="40" x2="0" y2="145" stroke="#c040f0" stroke-width="0.4" opacity="0.2"/><line x1="136" y1="0" x2="136" y2="185" stroke="#c040f0" stroke-width="0.3" opacity="0.15"/><line x1="0" y1="92" x2="272" y2="92" stroke="#c040f0" stroke-width="0.3" opacity="0.15"/><circle cx="136" cy="92" r="50" fill="none" stroke="#c040f0" stroke-width="0.5" opacity="0.3"/><circle cx="136" cy="92" r="30" fill="none" stroke="#c040f0" stroke-width="0.5" opacity="0.2"/><circle cx="136" cy="92" r="12" fill="#c040f0" opacity="0.06"/><circle cx="40" cy="30" r="3" fill="#c040f0" opacity="0.4"/><circle cx="232" cy="25" r="2" fill="#c040f0" opacity="0.4"/><circle cx="80" cy="155" r="2.5" fill="#c040f0" opacity="0.3"/><circle cx="200" cy="160" r="2" fill="#c040f0" opacity="0.3"/></svg>`,
+  combat:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="combg" cx="50%" cy="50%"><stop offset="0%" stop-color="#1a0000"/><stop offset="100%" stop-color="#050000"/></radialGradient></defs><rect width="272" height="185" fill="url(#combg)"/><circle cx="136" cy="92" r="65" fill="none" stroke="#c0392b" stroke-width="0.5" opacity="0.25"/><circle cx="136" cy="92" r="42" fill="none" stroke="#c0392b" stroke-width="0.5" opacity="0.18"/><line x1="71" y1="27" x2="201" y2="157" stroke="#c0392b" stroke-width="0.5" opacity="0.15"/><line x1="201" y1="27" x2="71" y2="157" stroke="#c0392b" stroke-width="0.5" opacity="0.15"/></svg>`,
+  combat_chaos:`<svg viewBox="0 0 272 185" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cchg" cx="50%" cy="50%"><stop offset="0%" stop-color="#1a0030"/><stop offset="100%" stop-color="#060010"/></radialGradient></defs><rect width="272" height="185" fill="url(#cchg)"/><circle cx="136" cy="92" r="65" fill="none" stroke="#c040f0" stroke-width="0.6" opacity="0.35"/><circle cx="136" cy="92" r="42" fill="none" stroke="#c040f0" stroke-width="0.6" opacity="0.25"/><line x1="71" y1="27" x2="201" y2="157" stroke="#c040f0" stroke-width="0.6" opacity="0.2"/><line x1="201" y1="27" x2="71" y2="157" stroke="#c040f0" stroke-width="0.6" opacity="0.2"/><circle cx="136" cy="92" r="15" fill="#c040f0" opacity="0.05"/></svg>`,
+};
+
+// ─────────────────────────────────────────────────────
+// § 8  MAP DATA
+//      Room grid coords, connections, abbreviations, colors
+// ─────────────────────────────────────────────────────
+const ROOM_COORDS = {
+  entrance:{c:8,r:6},market:{c:7,r:6},hallway:{c:8,r:5},throne_room:{c:8,r:3},
+  barracks:{c:7,r:5},armory:{c:7,r:4},courtyard:{c:9,r:6},garden:{c:10,r:6},
+  library:{c:9,r:5},chapel:{c:10,r:5},study:{c:9,r:4},tower_stairs:{c:9,r:3},
+  forest_path:{c:8,r:7},swamp:{c:9,r:7},deep_forest:{c:8,r:8},swamp_depths:{c:9,r:8},
+  abandoned_camp:{c:7,r:8},village_road:{c:6,r:8},haunted_inn:{c:6,r:7},
+  cemetery:{c:5,r:8},cursed_manor:{c:5,r:9},village_square:{c:6,r:9},
+  cave_entrance:{c:9,r:9},cave_tunnels:{c:9,r:10},crystal_cavern:{c:10,r:10},
+  golem_chamber:{c:8,r:10},deep_vault:{c:8,r:11},
+  sky_bridge:{c:11,r:4},cloud_terrace:{c:12,r:4},floating_market:{c:13,r:4},sky_armory_upper:{c:12,r:3},
+  storm_spire:{c:12,r:5},celestial_hall:{c:14,r:5},
+  chaos_gate:{c:15,r:5},shattered_plains:{c:15,r:4},twisted_forest:{c:16,r:4},
+  void_cathedral:{c:15,r:3},realm_core:{c:15,r:2},
+};
+const MAP_CONNECTIONS = [
+  ['entrance','hallway'],['entrance','market'],['entrance','courtyard'],['entrance','forest_path'],
+  ['hallway','barracks'],['hallway','library'],['hallway','throne_room'],
+  ['barracks','armory'],['armory','sky_bridge'],
+  ['courtyard','library'],['courtyard','garden'],['courtyard','swamp'],
+  ['library','chapel'],['library','study'],['study','tower_stairs'],['tower_stairs','throne_room'],
+  ['forest_path','swamp'],['forest_path','deep_forest'],
+  ['swamp','swamp_depths'],['deep_forest','abandoned_camp'],
+  ['swamp_depths','cave_entrance'],['abandoned_camp','village_road'],
+  ['village_road','haunted_inn'],['village_road','cemetery'],['village_road','village_square'],
+  ['cemetery','cursed_manor'],['cursed_manor','village_square'],
+  ['cave_entrance','cave_tunnels'],['cave_tunnels','crystal_cavern'],['cave_tunnels','golem_chamber'],
+  ['golem_chamber','deep_vault'],
+  ['sky_bridge','cloud_terrace'],['cloud_terrace','floating_market'],['cloud_terrace','sky_armory_upper'],
+  ['cloud_terrace','storm_spire'],['storm_spire','celestial_hall'],
+  ['celestial_hall','chaos_gate'],['chaos_gate','shattered_plains'],
+  ['shattered_plains','twisted_forest'],['shattered_plains','void_cathedral'],
+  ['void_cathedral','realm_core'],
+];
+const ZONE_MAP_COLORS = {
+  castle:'#c07820',forest:'#27ae60',underground:'#2980b9',
+  haunted:'#8e44ad',sky:'#1D9E75',chaos:'#c040f0',
+};
+const MAP_SHOP_ROOMS = new Set(['market','floating_market','crystal_cavern']);
+const REST_ROOMS = new Set(['abandoned_camp','haunted_inn','celestial_hall']);
+const MAP_BOSS_ROOMS = new Set(['throne_room','realm_core']);
+const MAP_ABBR = {
+  entrance:'ENT',market:'MKT',hallway:'HALL',throne_room:'THR',
+  barracks:'BARR',armory:'ARM',courtyard:'YARD',garden:'GRDN',
+  library:'LIB',chapel:'CHPL',study:'STDY',tower_stairs:'TWR',
+  forest_path:'PATH',swamp:'SWMP',deep_forest:'FRST',swamp_depths:'DPTH',
+  abandoned_camp:'CAMP',village_road:'ROAD',haunted_inn:'INN',
+  cemetery:'CMTY',cursed_manor:'MNOR',village_square:'SQRE',
+  cave_entrance:'CAVE',cave_tunnels:'TNLS',crystal_cavern:'CRVN',
+  golem_chamber:'GOLM',deep_vault:'VULT',
+  sky_bridge:'BRDG',cloud_terrace:'CLDT',floating_market:'MKT2',sky_armory_upper:'ARMY',
+  storm_spire:'SPIR',celestial_hall:'CLST',
+  chaos_gate:'GATE',shattered_plains:'PLNS',twisted_forest:'TWST',
+  void_cathedral:'VOID',realm_core:'CORE',
+};
+
+// ─────────────────────────────────────────────────────
+// § 9  WEATHER & ENVIRONMENT
+//      Per-room effects: fog, darkness, curse, burn, distortion
+// ─────────────────────────────────────────────────────
+const WEATHER = {
+  // Forest
+  deep_forest:   {label:'Darkness',         overlay:'rgba(0,0,0,0.38)',         icon:'<i class="ph ph-moon"></i>', missBonus:0.05},
+  swamp:         {label:'Fog',              overlay:'rgba(160,170,140,0.14)',    icon:'<i class="ph ph-cloud-rain"></i>', missBonus:0.05},
+  swamp_depths:  {label:'Fog & Slow',       overlay:'rgba(160,170,140,0.18)',    icon:'<i class="ph ph-cloud-rain"></i>', missBonus:0.05, enemyFirst:true},
+  // Haunted — zone-wide curse applied separately
+  cemetery:      {label:'Darkness & Curse', overlay:'rgba(60,0,80,0.32)',        icon:'<i class="ph ph-skull"></i>', missBonus:0.10},
+  cursed_manor:  {label:'Darkness & Curse', overlay:'rgba(60,0,80,0.32)',        icon:'<i class="ph ph-skull"></i>', missBonus:0.10},
+  // Sky
+  sky_bridge:    {label:'Rain',             overlay:'rgba(80,120,180,0.18)',     icon:'<i class="ph ph-cloud-rain"></i>', missBonus:0.10, enemyFirstChance:0.05},
+  storm_spire:   {label:'Storm',            overlay:'rgba(60,80,140,0.24)',      icon:'<i class="ph ph-cloud-lightning"></i>',   atkDebuff:0.05, defDebuff:0.05},
+  // Chaos
+  chaos_gate:    {label:'Chaos Burn',       overlay:'rgba(192,57,43,0.22)',      icon:'<i class="ph ph-fire"></i>', passiveBurn:true},
+  twisted_forest:{label:'Dense Fog',        overlay:'rgba(120,100,140,0.28)',    icon:'<i class="ph ph-cloud-rain"></i>', missBonus:0.15},
+  realm_core:    {label:'Reality Distortion',overlay:'rgba(192,64,240,0.16)',   icon:'<i class="ph ph-infinity"></i>', distort:true},
+};
+// Haunted curse applies to all these rooms except inn
+const HAUNTED_CURSE = new Set(['village_road','cemetery','cursed_manor','village_square']);
+
+function getWeather(roomId){return WEATHER[roomId]||null;}
+
+function weatherMods(roomId){
+  // Returns {missBonus, enemyFirst, enemyFirstChance, atkMult, defMult, passiveBurn, distort}
+  const w=getWeather(roomId);
+  const haunted=HAUNTED_CURSE.has(roomId);
+  return {
+    missBonus:   (w?.missBonus||0),
+    enemyFirst:  !!(w?.enemyFirst),
+    enemyFirstChance: w?.enemyFirstChance||0,
+    atkMult:     haunted ? 0.90 : (w?.atkDebuff ? 1-w.atkDebuff : 1),
+    defMult:     haunted ? 0.90 : (w?.defDebuff ? 1-w.defDebuff : 1),
+    passiveBurn: !!(w?.passiveBurn),
+    distort:     !!(w?.distort),
+  };
+}
+
+// ─────────────────────────────────────────────────────
+// § 10 GAME STATE & PLAYER
+//      G object, mkPlayer, invCap, status effect helpers
+// ─────────────────────────────────────────────────────
+let G = {player:null, room:'entrance', prevRoom:'entrance', phase:'title', enemy:null, visited:new Set(), bogdanDefeated:false};
+
+function rng(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function rand(){return Math.random();}
+function mkPlayer(name){return{name,hp:100,maxHp:100,attack:10,defense:5,level:1,xp:0,gold:0,inventory:[],weapon:null,armor:null,effects:{}};}
+function invCap(p){return 10+(p.level-1);} // 10 at Lv1, +1 per level
+// ── STATUS EFFECT HELPERS ────────────────────────────────
+function applyEffect(target, effect, source){
+  // 'both' means burn + blind (Bogdan Reborn)
+  if(effect==='both'){applyEffect(target,'burn',source);applyEffect(target,'blind',source);return;}
+  const duration=rng(2,5);
+  const isNew=!target.effects[effect];
+  target.effects[effect]=duration;
+  const info=EFFECT_INFO[effect];
+  if(isNew){
+    ln((info?.icon||'')+(source?(' '+source+' inflicts '):' You are ')+info.label+'! ('+duration+' turns)','ln-warn');
+    ln('  '+info.desc,'ln-err');
+  } else {
+    ln((info?.icon||'')+info.label+' refreshed ('+duration+' turns)','ln-warn');
+  }
+}
+
+function processEffects(target, isPlayer){
+  // Returns false if target died from effects
+  const effects=target.effects||{};
+  const keys=Object.keys(effects);
+  if(!keys.length) return true;
+  for(const eff of keys){
+    if(effects[eff]<=0){delete effects[eff];continue;}
+    const info=EFFECT_INFO[eff];
+    if(eff==='bleed'){
+      target.hp=Math.max(0,target.hp-5);
+      ln((info.icon)+' '+info.label+': 5 damage! ('+(isPlayer?target.hp+'/'+target.maxHp:'Enemy HP: '+target.hp+'/'+(target.max_hp||target.maxHp))+')','ln-warn');
+    } else if(eff==='poison'){
+      target.hp=Math.max(0,target.hp-3);
+      ln((info.icon)+' '+info.label+': 3 damage! ('+(isPlayer?target.hp+'/'+target.maxHp:'Enemy HP: '+target.hp+'/'+(target.max_hp||target.maxHp))+')','ln-warn');
+    } else if(eff==='burn'){
+      target.hp=Math.max(0,target.hp-6);
+      ln((info.icon)+' '+info.label+': 6 damage! ('+(isPlayer?target.hp+'/'+target.maxHp:'Enemy HP: '+target.hp+'/'+(target.max_hp||target.maxHp))+')','ln-warn');
+    }
+    effects[eff]--;
+    if(effects[eff]<=0) delete effects[eff];
+  }
+  return target.hp>0;
+}
+
+function clearEffects(p){
+  const had=Object.keys(p.effects||{});
+  p.effects={};
+  if(had.length) ln('<i class="ph ph-flask"></i> Status effects cleared!','ln-ok');
+}
+
+function effectiveAccuracy(target){
+  // Returns total miss chance addition — status effects only (weather handled separately in combat)
+  let extra=0;
+  if(target.effects?.blind)  extra+=0.20;
+  if(target.effects?.confuse)extra+=0.10;
+  return extra;
+}
+
+function effectiveAttack(p){
+  let atk=p.attack;
+  if(p.effects?.poison) atk=Math.floor(atk*0.9);
+  const wm=weatherMods(G.room);
+  atk=Math.floor(atk*wm.atkMult);
+  return Math.max(1,atk);
+}
+
+function effectiveDefense(p){
+  let def=p.defense;
+  const wm=weatherMods(G.room);
+  def=Math.floor(def*wm.defMult);
+  return Math.max(0,def);
+}
+
+// ─────────────────────────────────────────────────────
+// § 11 QOL FUNCTIONS
+//      Inventory panel, help panel, item picker, compass, tinting
+// ─────────────────────────────────────────────────────
+
+// Inventory panel
+function toggleInvPanel(){
+  const p=document.getElementById('inv-panel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open')) renderInvPanel();
+}
+function renderInvPanel(){
+  const p=G.player;if(!p)return;
+  const body=document.getElementById('inv-panel-body');
+  const cap=invCap(p);
+  const inShop=G.phase==='shop';
+  // Header cap line
+  let html=`<div style="padding:6px 14px 4px;font-size:10px;color:var(--dim)">${p.inventory.length}/${cap} slots &nbsp;&#9679;&nbsp; <i class="ph ph-coins"></i> ${p.gold} gold</div>`;
+  if(!p.inventory.length){
+    html+='<div style="padding:10px 14px;font-size:11px;color:#444">Inventory is empty.</div>';
+  } else {
+    const counts={};p.inventory.forEach(i=>{counts[i]=(counts[i]||0)+1;});
+    for(const[key,n] of Object.entries(counts)){
+      const itm=ITEMS[key];if(!itm)continue;
+      const sellPrice=inShop?Math.max(1,Math.floor((itm.value||10)/2)):null;
+      let actions='';
+      if(itm.type==='consumable'&&G.phase!=='shop')
+        actions+=`<button class="inv-act-btn" onclick="invUse('${key}')"><i class="ph ph-flask"></i> Use</button>`;
+      if(itm.type==='weapon'||itm.type==='armor')
+        actions+=`<button class="inv-act-btn" onclick="invEquip('${key}')"><i class="ph ph-sword"></i> Equip</button>`;
+      actions+=`<button class="inv-act-btn" onclick="invDrop('${key}')"><i class="ph ph-trash"></i> Drop</button>`;
+      if(inShop&&sellPrice)
+        actions+=`<button class="inv-act-btn inv-act-sell" onclick="invSell('${key}')"><i class="ph ph-coins"></i> Sell ${sellPrice}g</button>`;
+      html+=`<div class="inv-card">
+        <div class="inv-card-name">${itm.name}${n>1?' <span style="color:var(--dim)">x'+n+'</span>':''}</div>
+        <div class="inv-card-desc">${itm.desc}</div>
+        ${actions?'<div class="inv-card-actions">'+actions+'</div>':''}
+      </div>`;
+    }
+  }
+  body.innerHTML=html;
+  document.getElementById('inv-panel-weapon').textContent=p.weapon?ITEMS[p.weapon]?.name||p.weapon:'—';
+  document.getElementById('inv-panel-armor').textContent=p.armor?ITEMS[p.armor]?.name||p.armor:'—';
+}
+function invUse(key){
+  doUse(key);
+  renderInvPanel();
+}
+function invEquip(key){
+  doEquip(key);
+  renderInvPanel();
+}
+function invDrop(key){
+  doDrop(key);
+  renderInvPanel();
+}
+function invSell(key){
+  shopSell(key);
+  renderInvPanel();
+}
+function expandZoneArt(){
+  const inner=document.getElementById('art-inner');
+  inner.innerHTML=document.getElementById('zone-img').innerHTML;
+  // Remove overlay divs to show clean art
+  inner.querySelectorAll('div').forEach(d=>d.remove());
+  const modal=document.getElementById('art-modal');
+  modal.style.display='flex';
+}
+
+// Help panel
+function toggleHelp(){
+  const p=document.getElementById('help-panel');
+  p.classList.toggle('open');
+}
+function toggleHelpSect(id){
+  const body=document.getElementById(id);
+  const arr=document.getElementById(id+'-arr');
+  body.classList.toggle('open');
+  if(arr) arr.textContent=body.classList.contains('open')?'▾':'▸';
+}
+
+// Combat item picker (clickable)
+function showItemPicker(){
+  const p=G.player;
+  const cons=p.inventory.filter(i=>ITEMS[i]?.type==='consumable');
+  if(!cons.length){ln('No usable items!','ln-err');showCombatPrompt();return;}
+  const list=document.getElementById('item-picker-list');
+  // Count stacks
+  const counts={};cons.forEach(i=>{counts[i]=(counts[i]||0)+1;});
+  list.innerHTML=Object.entries(counts).map(([key,n])=>{
+    const itm=ITEMS[key];
+    return `<div onclick="pickCombatItem('${key}')" style="padding:5px 0;border-bottom:1px solid #1a1408;cursor:pointer;font-size:12px;color:var(--text);">`
+      +`<span style="color:var(--gold)">${itm?.name||key}${n>1?' x'+n:''}</span>`
+      +`<span style="font-size:10px;color:#555;display:block">${itm?.desc||''}</span></div>`;
+  }).join('');
+  document.getElementById('item-picker').style.display='block';
+  G.phase='use-item';
+  ln('Consumables (click to use or type item key):','ln-shop');
+  ln("Type item key to use, or 'cancel'",'ln-cmd');
+}
+function pickCombatItem(key){
+  closeItemPicker();
+  useItemInCombat(key);
+}
+function closeItemPicker(){
+  document.getElementById('item-picker').style.display='none';
+  if(G.phase==='use-item'){G.phase='combat';showCombatPrompt();}
+}
+
+// Console tinting per floor
+const FLOOR_TINTS={
+  castle:'rgba(212,168,67,0.03)',
+  forest:'rgba(39,174,96,0.04)',
+  underground:'rgba(41,128,185,0.05)',
+  haunted:'rgba(142,68,173,0.05)',
+  sky:'rgba(29,158,117,0.04)',
+  chaos:'rgba(192,64,240,0.06)',
+};
+function updateConsoleTint(){
+  const zone=(ROOMS[G.room]||{}).zone||'castle';
+  const tint=FLOOR_TINTS[zone]||FLOOR_TINTS.castle;
+  document.getElementById('terminal').style.background=
+    `linear-gradient(${tint},${tint}),var(--tbg)`;
+}
+
+// Compass on minimap
+function drawCompass(ctx,x,y,size){
+  const c=size/2;
+  ctx.save();ctx.globalAlpha=0.5;
+  ctx.fillStyle='#6a5020';ctx.font=`bold ${Math.round(size*0.28)}px monospace`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('N',x+c,y);
+  ctx.fillText('S',x+c,y+size);
+  ctx.fillText('W',x,y+c);
+  ctx.fillText('E',x+size,y+c);
+  ctx.restore();
+}
+const T=document.getElementById('terminal');
+function ln(text,cls='ln'){const d=document.createElement('div');d.className='ln '+cls;d.innerHTML=text;T.appendChild(d);T.scrollTop=T.scrollHeight;}
+function div(){const h=document.createElement('hr');h.className='ln-div';T.appendChild(h);}
+
+// ─────────────────────────────────────────────────────
+// § 12 RENDERING — ZONE DISPLAY
+//      setZone: SVG art, weather overlays, combat bar
+// ─────────────────────────────────────────────────────
+function setZone(roomId, inCombat=false){
+  const zone = (ROOMS[roomId]||{}).zone||'castle';
+  const fd = FLOOR_DATA[zone]||FLOOR_DATA.castle;
+  let svgKey = inCombat ? (zone==='chaos'?'combat_chaos':'combat') : zone;
+  const w = inCombat ? null : getWeather(roomId);
+  const haunted = !inCombat && HAUNTED_CURSE.has(roomId);
+  const img = document.getElementById('zone-img');
+  // Build overlay div for weather
+  let overlay = '';
+  if(w?.overlay) overlay += `<div style="position:absolute;inset:0;background:${w.overlay};pointer-events:none"></div>`;
+  if(haunted && !w) overlay += `<div style="position:absolute;inset:0;background:rgba(80,0,100,0.22);pointer-events:none"></div>`;
+  img.innerHTML = (ZONE_SVG[svgKey]||ZONE_SVG.castle)
+    + overlay
+    + `<span class="zone-lbl">${inCombat?'Combat!':({castle:'The Castle',forest:'The Forest',underground:'The Dungeon',haunted:'Haunted Village',sky:'Sky Castle',chaos:'Realm of Chaos'}[zone]||zone)}</span>`
+    + `<span class="floor-badge" style="color:${fd.color}">${fd.label}</span>`;
+  const cb = document.getElementById('combat-bar');
+  cb.style.display = inCombat?'block':'none';
+  if(inCombat && zone==='chaos') cb.style.color='#c040f0';
+  else cb.style.color='var(--red)';
+}
+
+// ─────────────────────────────────────────────────────
+// § 13 RENDERING — STATS PANEL
+//      renderStats: HP, effects, weather, inventory display
+// ─────────────────────────────────────────────────────
+function renderStats(){
+  const p=G.player;if(!p)return;
+  // Refresh inv panel if open
+  if(document.getElementById('inv-panel')?.classList.contains('open')) renderInvPanel();
+  const pct=Math.max(0,Math.min(100,p.hp/p.maxHp*100));
+  const hpColor=pct>50?'#27ae60':pct>25?'#e67e22':'#c0392b';
+  const zone=(ROOMS[G.room]||{}).zone||'castle';
+  const fd=FLOOR_DATA[zone]||FLOOR_DATA.castle;
+  // Build stacked inventory display
+  const invCounts={};
+  p.inventory.forEach(i=>{invCounts[i]=(invCounts[i]||0)+1;});
+  const inv=Object.entries(invCounts).map(([i,n])=>`<div class="inv-item">&#9642; ${ITEMS[i]?.name||i}${n>1?' <span style="color:var(--dim)">x'+n+'</span>':''}</div>`).join('')||'<div style="color:#333">empty</div>';
+  const cap=invCap(p);
+  let equip='';
+  if(p.weapon)equip+=`<div class="equip-item"><i class="ph ph-sword"></i> ${ITEMS[p.weapon]?.name}</div>`;
+  if(p.armor)equip+=`<div class="equip-item"><i class="ph ph-shield"></i> ${ITEMS[p.armor]?.name}</div>`;
+  const levelOver=Math.max(0,p.level-fd.expectedLevel);
+  const boostNote=levelOver>0?`<div class="s-row"><span class="s-lbl">Enemy boost</span><span class="s-val" style="color:#c040f0">+${(levelOver*5)}%</span></div>`:'';
+  // Active status effects
+  const efxKeys=Object.keys(p.effects||{});
+  const efxHtml=efxKeys.length?efxKeys.map(e=>{
+    const info=EFFECT_INFO[e]||{label:e,color:'#888',icon:''};
+    return `<div class="s-row"><span class="s-lbl" style="color:${info.color}">${info.icon} ${info.label}</span><span class="s-val" style="color:${info.color}">${p.effects[e]}t</span></div>`;
+  }).join(''):'';
+  // Weather indicator
+  const w=getWeather(G.room);
+  const haunted=HAUNTED_CURSE.has(G.room);
+  let weatherHtml='';
+  if(w) weatherHtml=`<div class="s-row"><span class="s-lbl" style="color:#8a9aaa">${w.icon||''} ${w.label}</span><span class="s-val" style="color:#8a9aaa">active</span></div>`;
+  else if(haunted) weatherHtml=`<div class="s-row"><span class="s-lbl" style="color:#8e44ad"><i class="ph ph-skull"></i> Curse</span><span class="s-val" style="color:#8e44ad">active</span></div>`;
+  document.getElementById('stats').innerHTML=`
+    <div class="s-name" style="display:flex;justify-content:space-between;align-items:center;"><span><i class="ph ph-user"></i> ${p.name}</span><span onclick="toggleInvPanel()" title="Open inventory" style="cursor:pointer;color:var(--dim);font-size:11px;letter-spacing:.05em;font-family:'Share Tech Mono',monospace;"><i class="ph ph-backpack"></i> [I]</span></div>
+    <div class="s-row"><span class="s-lbl">Level</span><span class="s-val">${p.level}</span></div>
+    <div class="s-row"><span class="s-lbl">HP</span><span class="s-val">${p.hp}/${p.maxHp}</span></div>
+    <div class="hp-wrap"><div class="hp-fill" style="width:${pct}%;background:${hpColor}"></div></div>
+    ${weatherHtml?`${weatherHtml}`:''}
+    <div class="s-row"><span class="s-lbl">Attack</span><span class="s-val">${p.attack}</span></div>
+    <div class="s-row"><span class="s-lbl">Defense</span><span class="s-val">${p.defense}</span></div>
+    <div class="s-row"><span class="s-lbl">XP</span><span class="s-val">${p.xp}</span></div>
+    <div class="s-row"><span class="s-lbl">Gold</span><span class="s-val"><i class="ph ph-coins"></i> ${p.gold}</span></div>
+    <div class="s-row"><span class="s-lbl">Floor</span><span class="s-val" style="color:${fd.color}">${fd.label}</span></div>
+    ${boostNote}
+    ${efxHtml?`<div class="s-div"></div>${efxHtml}`:''}
+    <div class="s-div"></div>
+    ${equip?`<div class="inv-lbl">Equipped:</div>${equip}<div class="s-div"></div>`:''}
+    <div class="inv-lbl">Inventory (${p.inventory.length}/${cap}):</div>
+    ${inv}`;
+}
+
+// ─────────────────────────────────────────────────────
+// § 14 MINIMAP & WORLD MAP
+//      drawMap, renderMinimap, renderBigMap, toggleMap, compass
+// ─────────────────────────────────────────────────────
+function drawMap(canvasId, cell, stride, showLabels){
+  const canvas=document.getElementById(canvasId); if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const MIN_COL=5,MIN_ROW=2,COLS=13,ROWS=11;
+  canvas.width=COLS*stride; canvas.height=ROWS*stride;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const visited=G.visited||new Set(), cur=G.room;
+  const adjacent=new Set();
+  Object.values(ROOMS[cur]?.exits||{}).forEach(r=>{ if(!visited.has(r)) adjacent.add(r); });
+  function pos(id){
+    const c=ROOM_COORDS[id]; if(!c) return null;
+    return{x:(c.c-MIN_COL)*stride, y:(c.r-MIN_ROW)*stride,
+           cx:(c.c-MIN_COL)*stride+cell/2, cy:(c.r-MIN_ROW)*stride+cell/2};
+  }
+  // Draw connections
+  MAP_CONNECTIONS.forEach(([a,b])=>{
+    const aVis=visited.has(a)||a===cur, bVis=visited.has(b)||b===cur;
+    if(!aVis&&!bVis) return;
+    const pa=pos(a),pb=pos(b); if(!pa||!pb) return;
+    const isLong=(a==='armory'&&b==='sky_bridge')||(b==='armory'&&a==='sky_bridge');
+    ctx.save();
+    ctx.strokeStyle='#6a5020'; ctx.lineWidth=1;
+    ctx.globalAlpha=(aVis&&bVis)?0.7:0.35;
+    if(isLong){
+      // Route above study and tower_stairs boxes
+      const dt=Math.max(4,(ROOM_COORDS.armory.r-MIN_ROW-1.8)*stride+cell/2);
+      const ax=(ROOM_COORDS.armory.c-MIN_COL)*stride+cell;
+      const sx=(ROOM_COORDS.sky_bridge.c-MIN_COL)*stride;
+      ctx.setLineDash([3,2]);
+      ctx.beginPath(); ctx.moveTo(ax,pa.cy); ctx.lineTo(ax,dt);
+      ctx.lineTo(sx,dt); ctx.lineTo(sx,pb.cy); ctx.stroke();
+    } else {
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(pa.cx,pa.cy); ctx.lineTo(pb.cx,pb.cy); ctx.stroke();
+    }
+    ctx.restore();
+  });
+  // Draw rooms
+  Object.keys(ROOM_COORDS).forEach(id=>{
+    const isVis=visited.has(id), isAdj=adjacent.has(id), isCur=id===cur;
+    if(!isVis&&!isAdj&&!isCur) return;
+    const p=pos(id); if(!p) return;
+    const zone=ROOMS[id]?.zone||'castle';
+    const col=ZONE_MAP_COLORS[zone]||'#888';
+    const r=Math.max(1,cell*0.18);
+    ctx.save();
+    ctx.globalAlpha=isCur?1:isVis?0.75:0.42;
+    ctx.fillStyle=(isAdj&&!isVis&&!isCur)?'#2a2010':col;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(p.x,p.y,cell,cell,r);
+    else ctx.rect(p.x,p.y,cell,cell);
+    ctx.fill();
+    if(isCur){
+      ctx.strokeStyle='#f0c040'; ctx.lineWidth=showLabels?2:1.5;
+      ctx.globalAlpha=1; ctx.setLineDash([]);
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(p.x+1,p.y+1,cell-2,cell-2,r);
+      else ctx.rect(p.x+1,p.y+1,cell-2,cell-2);
+      ctx.stroke();
+    }
+    if(MAP_SHOP_ROOMS.has(id)&&(isVis||isCur)){
+      const dr=Math.max(1.5,cell*0.13);
+      ctx.fillStyle='#f0c040'; ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(p.x+cell-dr-1,p.y+dr+1,dr,0,Math.PI*2); ctx.fill();
+    }
+    if(MAP_BOSS_ROOMS.has(id)&&(isVis||isCur)){
+      const dr=Math.max(1.5,cell*0.13);
+      ctx.fillStyle='#c0392b'; ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(p.x+cell-dr-1,p.y+dr+1,dr,0,Math.PI*2); ctx.fill();
+    }
+    if(showLabels&&(isVis||isCur)){
+      const abbr=MAP_ABBR[id]||id.substring(0,4).toUpperCase();
+      ctx.fillStyle='#fff'; ctx.globalAlpha=0.88;
+      ctx.font=`bold ${Math.max(6,Math.round(cell*0.28))}px monospace`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(abbr,p.cx,p.cy);
+    }
+    ctx.restore();
+  });
+  // Draw compass in bottom-right area (~85% across)
+  const cx=Math.round(canvas.width*0.85)-20;
+  drawCompass(ctx, cx, canvas.height-44, 40);
+}
+function renderMinimap(){drawMap('minimap-canvas',10,13,false);}
+function renderBigMap(){drawMap('map-canvas-big',26,32,true);}
+function toggleMap(){
+  const m=document.getElementById('map-modal'); if(!m) return;
+  if(m.classList.contains('open')){m.classList.remove('open');document.getElementById('icmd').focus();}
+  else{m.classList.add('open');renderBigMap();}
+}
+
+// ── ZONE IMAGE MODAL ────────────────────────────────────
+function openZoneModal(){
+  if(G.phase==='title'||G.phase==='name') return;
+  const src=document.getElementById('zone-img');
+  const modal=document.getElementById('zone-modal');
+  const modalImg=document.getElementById('zone-modal-img');
+  const modalLbl=document.getElementById('zone-modal-lbl');
+  modalImg.innerHTML=src.innerHTML;
+  // Make SVG fill the modal properly
+  const svg=modalImg.querySelector('svg');
+  if(svg){svg.style.position='absolute';svg.style.inset='0';svg.style.width='100%';svg.style.height='100%';}
+  const lbl=src.querySelector('.zone-lbl');
+  modalLbl.textContent=lbl?lbl.textContent:'';
+  modal.classList.add('open');
+}
+function closeZoneModal(){
+  document.getElementById('zone-modal').classList.remove('open');
+}
+
+// ── FLOOR TINTING ────────────────────────────────────────
+function applyFloorTint(zone){
+  const t=document.getElementById('terminal');
+  t.className=t.className.replace(/tint-\w+/g,'').trim();
+  const map={castle:'tint-castle',forest:'tint-forest',underground:'tint-underground',
+              haunted:'tint-haunted',sky:'tint-sky',chaos:'tint-chaos'};
+  if(map[zone]) t.classList.add(map[zone]);
+}
+
+// ── AUTO-EQUIP HELPER ────────────────────────────────────
+function tryAutoEquip(p, itemKey){
+  const itm=ITEMS[itemKey];
+  if(!itm) return false;
+  if(itm.type==='weapon'){
+    const curAtk=p.weapon?( ITEMS[p.weapon]?.effect?.attack||0):0;
+    const newAtk=itm.effect?.attack||0;
+    if(newAtk>curAtk){
+      if(p.weapon){const old=ITEMS[p.weapon];p.attack-=old.effect.attack||0;p.inventory.push(p.weapon);ln('  Auto-unequipped: '+old.name,'ln-err');}
+      p.attack+=newAtk;p.weapon=itemKey;p.inventory.splice(p.inventory.indexOf(itemKey),1);
+      ln('<i class="ph ph-sword"></i> Auto-equipped: '+itm.name+' (+'+newAtk+' ATK) — stronger than previous!','ln-ok');
+      return true;
+    }
+  } else if(itm.type==='armor'){
+    const curDef=p.armor?(ITEMS[p.armor]?.effect?.defense||0):0;
+    const newDef=itm.effect?.defense||0;
+    if(newDef>curDef){
+      if(p.armor){const old=ITEMS[p.armor];p.defense-=old.effect.defense||0;p.inventory.push(p.armor);ln('  Auto-unequipped: '+old.name,'ln-err');}
+      p.defense+=newDef;p.armor=itemKey;p.inventory.splice(p.inventory.indexOf(itemKey),1);
+      ln('<i class="ph ph-shield"></i> Auto-equipped: '+itm.name+' (+'+newDef+' DEF) — stronger than previous!','ln-ok');
+      return true;
+    }
+  }
+  return false;
+}
+
+// ── TAKE ALL ─────────────────────────────────────────────
+function doTakeAll(){
+  const r=ROOMS[G.room],p=G.player;
+  if(!r.items||r.items.length===0){ln('Nothing to pick up here.','ln-err');return;}
+  const items=[...r.items];
+  let taken=0,skipped=0;
+  for(const item of items){
+    const itm=ITEMS[item];if(!itm)continue;
+    if(itm.type==='currency'){
+      p.gold+=itm.effect.gold||0;
+      ln('<i class="ph ph-coins"></i> '+itm.name+' (+'+itm.effect.gold+' gold)!','ln-loot');
+      r.items.splice(r.items.indexOf(item),1);taken++;
+    } else {
+      if(p.inventory.length>=invCap(p)){ln('&#10060; Inventory full — could not pick up '+itm.name+'.','ln-err');skipped++;continue;}
+      p.inventory.push(item);
+      r.items.splice(r.items.indexOf(item),1);
+      if(!tryAutoEquip(p,item)) ln('<i class="ph ph-backpack"></i> '+itm.name,'ln-ok');
+      taken++;
+    }
+  }
+  if(taken>0) ln('Picked up '+taken+' item'+(taken>1?'s':''+(skipped?' ('+skipped+' skipped — full)':'.')),'ln-cmd');
+  renderStats();
+}
+// ═══════════════════════════════════════════════════════
+function describeRoom(roomId){
+  const r=ROOMS[roomId];if(!r){ln('You are nowhere.','ln-warn');return;}
+  const fd=FLOOR_DATA[r.zone]||FLOOR_DATA.castle;
+  div();ln(r.name,'ln-room');
+  if(fd.floor>=2) ln(`&#9733; ${fd.label} — enemies are scaled to this floor`,'ln-floor');
+  ln(r.desc,'ln-desc');
+  ln('Exits: '+Object.keys(r.exits).join(', '),'ln-exits');
+  if(r.items&&r.items.length>0) ln('Items: '+r.items.map(i=>ITEMS[i]?.name||i).join(', '),'ln-items');
+  if(r.enemy) ln('&#9888; You sense a presence: ['+(ENEMIES[r.enemy]?.name||r.enemy)+']','ln-enemy');
+}
+
+// ─────────────────────────────────────────────────────
+// § 15 COMBAT SYSTEM
+//      startCombat, combatInput, effects, doEnemyStrike, win/loss
+// ─────────────────────────────────────────────────────
+function startCombat(enemyId){
+  const zone=(ROOMS[G.room]||{}).zone||'castle';
+  const e=getScaledEnemy(enemyId, zone, G.player.level);
+  if(!e){return;}
+  G.enemy=e;
+  G.phase='combat';
+  setZone(G.room,true);
+  div();
+  const isChaos=(zone==='chaos');
+  ln((isChaos?'<i class="ph ph-lightning"></i>':'<i class="ph ph-sword"></i>')+' COMBAT: '+e.name+' appears!', isChaos?'ln-chaos':'ln-enemy');
+  ln(e.desc,'ln-desc');
+  ln('Enemy HP: '+e.hp+' | ATK: '+e.attack+' | DEF: '+e.defense,'ln-combat');
+  const fd=FLOOR_DATA[zone]||FLOOR_DATA.castle;
+  if(fd.floor>1) ln('Floor multiplier: '+fd.hpMult+'x HP / '+fd.atkMult+'x ATK','ln-floor');
+  div();
+  showCombatPrompt();
+}
+
+function showCombatPrompt(){
+  const p=G.player,e=G.enemy;
+  ln('Your HP: '+p.hp+'/'+p.maxHp+' | '+e.name+' HP: '+e.hp+'/'+e.max_hp,'ln-combat');
+  // Render clickable action buttons
+  const d=document.createElement('div');
+  d.className='ln';
+  d.innerHTML='<button class="citem-btn" onclick="handleCommand(\'1\')"><i class="ph ph-sword"></i> Attack</button>'
+    +'<button class="citem-btn" onclick="showItemButtons()"><i class="ph ph-flask"></i> Use Item</button>'
+    +'<button class="citem-btn" onclick="handleCommand(\'3\')"><i class="ph ph-person-simple-run"></i> Run</button>';
+  T.appendChild(d);T.scrollTop=T.scrollHeight;
+}
+
+function showItemButtons(){
+  const p=G.player;
+  const cons=p.inventory.filter(i=>ITEMS[i]?.type==='consumable');
+  if(!cons.length){ln('No usable items!','ln-err');showCombatPrompt();return;}
+  G.phase='use-item';
+  const d=document.createElement('div');d.className='ln';
+  // Deduplicate for display
+  const counts={};cons.forEach(i=>{counts[i]=(counts[i]||0)+1;});
+  let html='<span style="color:var(--dim);font-size:11px;">Use which item?</span><br>';
+  Object.entries(counts).forEach(([k,n])=>{
+    const itm=ITEMS[k];
+    html+=`<button class="citem-btn" onclick="useItemInCombat('${k}')"><i class="ph ph-flask"></i> ${itm?.name||k}${n>1?' x'+n:''}</button>`;
+  });
+  html+='<button class="citem-btn" onclick="cancelUseItem()" style="color:var(--dim)">Cancel</button>';
+  d.innerHTML=html;T.appendChild(d);T.scrollTop=T.scrollHeight;
+}
+
+function cancelUseItem(){
+  ln('Cancelled.','ln-err');G.phase='combat';showCombatPrompt();
+}
+
+function calcDmg(atk,def){return Math.max(1,atk-def+rng(-2,3));}
+
+function combatInput(cmd){
+  const p=G.player,e=G.enemy;
+  const wm=weatherMods(G.room);
+
+  // Passive chaos burn at start of turn
+  if(wm.passiveBurn){
+    const immune=p.armor==='dragon_scale_armor'||p.armor==='void_armor';
+    if(!immune){
+      p.hp=Math.max(0,p.hp-3);
+      ln('<i class="ph ph-fire"></i> Chaos energy burns you for 3 damage! ('+p.hp+'/'+p.maxHp+')','ln-warn');
+      renderStats();
+      if(p.hp<=0){playerDied();return;}
+    }
+  }
+
+  // Reality distortion: 20% chance attack/defense swap for this turn
+  let distortActive=false;
+  if(wm.distort&&rand()<0.20){
+    distortActive=true;
+    ln('<i class="ph ph-infinity"></i> Reality distorts! Your attack and defense are swapped this turn!','ln-chaos');
+  }
+
+  // Process player effects at start of turn
+  const pAlive=processEffects(p,true);
+  renderStats();
+  if(!pAlive){playerDied();return;}
+
+  // Weather enemy-first: swamp slowness always, rain 5% chance
+  const weatherEnemyFirst=wm.enemyFirst||(wm.enemyFirstChance&&rand()<wm.enemyFirstChance);
+
+  // Confusion or weather: enemy attacks first this turn
+  if((p.effects?.confuse||weatherEnemyFirst)&&cmd==='1'){
+    if(p.effects?.confuse) ln('<i class="ph ph-spiral"></i> Confused! Enemy strikes first this turn!','ln-warn');
+    else ln('<i class="ph ph-cloud-rain"></i> The weather slows you — enemy moves first!','ln-warn');
+    const alive=doEnemyStrike();
+    if(!alive) return;
+  }
+
+  if(cmd==='1'){
+    const missChance=0.05+effectiveAccuracy(p)+wm.missBonus;
+    if(rand()<missChance){
+      ln('&#10060; You swing wide and miss!','ln-err');
+    } else {
+      const crit=rand()<0.05;
+      const baseAtk=distortActive?effectiveDefense(p):effectiveAttack(p);
+      const ap=crit?baseAtk*2:baseAtk;
+      const enemyDef=distortActive?e.attack:e.defense;
+      const dmg=calcDmg(ap,enemyDef);
+      e.hp=Math.max(0,e.hp-dmg);
+      ln(crit?'<i class="ph ph-lightning"></i> CRITICAL! You strike '+e.name+' for '+dmg+' damage!':'<i class="ph ph-sword"></i> You attack '+e.name+' for '+dmg+' damage!',crit?'ln-ok':'ln-combat');
+      ln('   '+e.name+' HP: '+e.hp+'/'+e.max_hp,'ln-combat');
+      // Weapon status effect
+      const ws=WEAPON_STATUS[p.weapon];
+      if(ws&&rand()<ws.chance) applyEffect(e,ws.effect,'Your '+ITEMS[p.weapon]?.name);
+      // Process enemy effects after hit
+      if(e.hp>0){
+        const eAlive=processEffects(e,false);
+        if(!eAlive||e.hp<=0){combatWon();return;}
+      }
+      if(e.hp<=0){combatWon();return;}
+      // Effects already ticked on hit — go straight to enemy attack
+      if(!(p.effects?.confuse||weatherEnemyFirst)){const alive=doEnemyStrike();if(!alive)return;}
+      else showCombatPrompt();
+      return; // skip the tick below
+    }
+    // Player missed — tick enemy effects now before their attack
+    if(e.hp>0){const eAlive=processEffects(e,false);if(!eAlive||e.hp<=0){combatWon();return;}}
+    if(!(p.effects?.confuse||weatherEnemyFirst)){const alive=doEnemyStrike();if(!alive)return;}
+    else showCombatPrompt();
+  } else if(cmd==='2'){
+    showItemPicker();
+  } else if(cmd==='3'){
+    if(rand()>0.4){
+      ln('<i class="ph ph-person-simple-run"></i> You flee!','ln-ok');p.effects={};G.phase='play';G.enemy=null;
+      G.room=G.prevRoom||'entrance';setZone(G.room,false);describeRoom(G.room);renderStats();renderMinimap();
+    } else {
+      ln('&#10060; Failed to escape!','ln-warn');
+      if(G.enemy&&G.enemy.hp>0){const eA=processEffects(G.enemy,false);if(!eA||G.enemy.hp<=0){combatWon();return;}}
+      const alive=doEnemyStrike();if(!alive)return;
+    }
+  } else {ln('Enter 1, 2, or 3.','ln-err');showCombatPrompt();}
+}
+
+// Single enemy strike — returns false if player died
+function doEnemyStrike(){
+  const p=G.player,e=G.enemy;
+  const enemyMiss=0.10+effectiveAccuracy(e);
+  if(rand()<enemyMiss){
+    ln('<i class="ph ph-wind"></i> '+e.name+' misses!','ln-combat');
+  } else {
+    const crit=rand()<0.05;
+    const atkPow=crit?e.attack*2:e.attack;
+    const dmg=calcDmg(atkPow,effectiveDefense(G.player));
+    G.player.hp=Math.max(0,G.player.hp-dmg);
+    if(crit) ln('<i class="ph ph-lightning"></i> CRITICAL! '+e.name+' strikes you for '+dmg+'!','ln-warn');
+    else ln('<i class="ph ph-drop"></i> '+e.name+' hits you for '+dmg+'!','ln-warn');
+    ln('   Your HP: '+p.hp+'/'+p.maxHp,'ln-combat');
+    // Enemy status effect on hit
+    const es=e.status;
+    if(es&&rand()<es.chance) applyEffect(p,es.effect,e.name);
+  }
+  renderStats();
+  if(p.hp<=0){playerDied();return false;}
+  showCombatPrompt();
+  return true;
+}
+
+function useItemInCombat(key){
+  key=key.trim().toLowerCase();
+  if(key==='cancel'){ln('Cancelled.','ln-err');showCombatPrompt();G.phase='combat';return;}
+  const p=G.player,e=G.enemy;
+  if(!p.inventory.includes(key)){ln("You don't have '"+key+"'.",'ln-err');showCombatPrompt();G.phase='combat';return;}
+  const item=ITEMS[key];
+  if(!item||item.type!=='consumable'){ln('Only consumables in combat.','ln-err');showCombatPrompt();G.phase='combat';return;}
+  if(item.effect.hp){
+    const heal=Math.min(p.maxHp-p.hp,item.effect.hp);p.hp+=heal;
+    clearEffects(p);
+    ln('<i class="ph ph-flask"></i> '+item.name+' — restored '+heal+' HP! ('+p.hp+'/'+p.maxHp+')','ln-ok');
+    p.inventory.splice(p.inventory.indexOf(key),1);
+    // Tick enemy effects before their attack
+    if(G.enemy&&G.enemy.hp>0){const eAlive=processEffects(G.enemy,false);if(!eAlive||G.enemy.hp<=0){combatWon();renderStats();return;}}
+    renderStats();G.phase='combat';doEnemyStrike();
+  } else if(item.effect.enemy_damage){
+    e.hp=Math.max(0,e.hp-item.effect.enemy_damage);
+    ln('<i class="ph ph-scroll"></i> Scroll blasts '+e.name+' for '+item.effect.enemy_damage+' damage!','ln-ok');
+    p.inventory.splice(p.inventory.indexOf(key),1);
+    if(e.hp<=0){combatWon();renderStats();return;}
+    // Tick enemy effects before their attack
+    if(e.hp>0){const eAlive=processEffects(e,false);if(!eAlive||e.hp<=0){combatWon();renderStats();return;}}
+    renderStats();G.phase='combat';doEnemyStrike();
+  } else if(item.effect.inflict){
+    applyEffect(e,item.effect.inflict,'Your '+item.name);
+    p.inventory.splice(p.inventory.indexOf(key),1);
+    // Tick enemy effects before their attack
+    if(e.hp>0){const eAlive=processEffects(e,false);if(!eAlive||e.hp<=0){combatWon();renderStats();return;}}
+    renderStats();G.phase='combat';doEnemyStrike();
+  } else {
+    ln('Cannot use '+item.name+' here.','ln-err');G.phase='combat';showCombatPrompt();
+  }
+}
+
+function combatWon(){
+  const p=G.player,e=G.enemy;
+  p.xp+=e.xp;p.gold+=e.gold;
+  const isChaos=((ROOMS[G.room]||{}).zone==='chaos');
+  ln('\n<i class="ph ph-trophy"></i> Victory! Defeated '+e.name+'!',isChaos?'ln-chaos':'ln-ok');
+  ln('   +'+e.xp+' XP  |  +'+e.gold+' Gold','ln-loot');
+  if(p.xp>=p.level*100) levelUp();
+  ROOMS[G.room].enemy=null;G.enemy=null;G.phase='play';setZone(G.room,false);renderStats();
+  document.getElementById('item-picker').style.display='none';
+  if(e.id==='bogdan_reborn') setTimeout(showTrueWin,800);
+  else if(e.id==='dragon_king') setTimeout(showPartialWin,800);
+  else { div(); describeRoom(G.room); }
+}
+
+function levelUp(){
+  const p=G.player;p.level++;p.maxHp+=10;p.hp=p.maxHp;p.attack+=2;p.defense+=1;
+  div();ln('<i class="ph ph-sparkle"></i> LEVEL UP! You are now Level '+p.level+'!','ln-lvl');
+  ln('   Max HP &#8593; | Attack &#8593; | Defense &#8593; | Full HP restored!','ln-ok');
+}
+
+function playerDied(){
+  G.phase='dead';const p=G.player;
+  document.getElementById('die-stats').innerHTML=p.name+' &middot; Level '+p.level+'<br>XP: '+p.xp+' &middot; Gold: '+p.gold;
+  setTimeout(()=>{document.getElementById('die-scr').style.display='flex';},1200);
+}
+
+function showPartialWin(){
+  const p=G.player;
+  document.getElementById('win-stats').innerHTML=p.name+' &middot; Level '+p.level+'<br>XP: '+p.xp+' &middot; Gold: '+p.gold;
+  document.getElementById('win-scr').style.display='flex';
+}
+
+function dismissPartialWin(){
+  document.getElementById('win-scr').style.display='none';
+  G.bogdanDefeated=true;
+  ln('<i class="ph ph-lightning"></i> As Bogdan crumbles, his spirit tears free and screams eastward, tearing the Chaos Gate open behind it. The rift pulses. It is waiting for you.','ln-chaos');
+}
+
+function dismissChaosScreen(){
+  document.getElementById('chaos-scr').style.display='none';
+  document.getElementById('icmd').focus();
+}
+
+function showTrueWin(){
+  const p=G.player;
+  document.getElementById('true-win-stats').innerHTML=p.name+' &middot; Level '+p.level+'<br>XP: '+p.xp+' &middot; Gold: '+p.gold+'<br>All 5 floors conquered.';
+  document.getElementById('true-win-scr').style.display='flex';
+}
+
+// ─────────────────────────────────────────────────────
+// § 16 COMMANDS
+//      doGo, doTake, doEquip, doUse, doRest, doShop, doHelp...
+// ─────────────────────────────────────────────────────
+function doGo(dir){
+  const r=ROOMS[G.room];dir=dir.trim().toLowerCase();
+  if(!r.exits[dir]){ln("Can't go '"+dir+"'. Valid: "+Object.keys(r.exits).join(', '),'ln-err');return;}
+  const dest=r.exits[dir];
+
+  // Chaos Gate locked until Bogdan defeated
+  if(dest==='chaos_gate'&&!G.bogdanDefeated){
+    ln('<i class="ph ph-lightning"></i> The air before the gate crackles with a dark seal. Something ancient and malevolent pulses behind it. It is not yet time.','ln-chaos');
+    return;
+  }
+
+  G.prevRoom=G.room;
+  G.room=dest;G.visited.add(G.room);
+  ln('&#10145; You head '+dir+'...','ln-exits');setZone(G.room,false);describeRoom(G.room);
+  applyFloorTint((ROOMS[G.room]||{}).zone||'castle');
+  renderMinimap();updateConsoleTint();
+
+  // Weather message on entry
+  const w=getWeather(G.room);
+  const haunted=HAUNTED_CURSE.has(G.room);
+  if(w){
+    const msgs={
+      darkness:'<i class="ph ph-moon"></i> Darkness closes in. Your accuracy is reduced.',
+      fog:'<i class="ph ph-cloud-rain"></i> Thick fog surrounds you. Your accuracy is reduced.',
+      fog_slow:'<i class="ph ph-cloud-rain"></i> Thick fog and heavy mud slow your movement. Enemies act first.',
+      rain:'<i class="ph ph-cloud-rain"></i> Rain lashes down. Your accuracy is reduced. Watch your footing.',
+      storm:'<i class="ph ph-cloud-lightning"></i> A violent storm rages. Your attack and defense are weakened.',
+      passiveBurn_true:'<i class="ph ph-fire"></i> The chaos energy here burns. Without strong armor it will harm you each turn.',
+      dense_fog:'<i class="ph ph-cloud-rain"></i> The fog here is almost solid. Visibility is near zero.',
+      distort:'<i class="ph ph-infinity"></i> Reality itself is unstable here. Your stats may distort each turn.',
+    };
+    const key=w.passiveBurn?'passiveBurn_true':w.distort?'distort':w.label==='Dense Fog'?'dense_fog':w.label==='Rain'?'rain':w.label==='Storm'?'storm':w.label.toLowerCase().replace(' & slow','_slow').replace(' & curse','');
+    ln(msgs[key]||('<i class="ph ph-cloud-rain"></i> '+w.label+' — '+w.label+' affects combat here.'),'ln-floor');
+
+    // Chaos Gate first entry — show full screen transition
+    if(G.room==='chaos_gate'&&!G.visited.has('chaos_gate_seen')){
+      G.visited.add('chaos_gate_seen');
+      setTimeout(()=>{
+        const s=document.getElementById('chaos-scr');
+        s.style.display='flex';
+      },600);
+    }
+
+    // Passive burn on movement (chaos gate)
+    if(w.passiveBurn){
+      const p=G.player;
+      const immune=p.armor==='dragon_scale_armor'||p.armor==='void_armor';
+      if(!immune){
+        p.hp=Math.max(0,p.hp-3);
+        ln('<i class="ph ph-fire"></i> Chaos energy burns you for 3 damage on entry! ('+p.hp+'/'+p.maxHp+')','ln-warn');
+        renderStats();
+        if(p.hp<=0){playerDied();return;}
+      }
+    }
+  } else if(haunted){
+    ln('<i class="ph ph-skull"></i> You feel a curse take hold. Your attack and defense are weakened in this place.','ln-floor');
+  }
+
+  if(G.room==='market'||G.room==='crystal_cavern'||G.room==='floating_market') ln('<i class="ph ph-storefront"></i> Type \'shop\' to browse and buy items.','ln-shop');
+  if(REST_ROOMS.has(G.room)) ln('<i class="ph ph-moon"></i> Type \'rest\' to recover 25% of your HP here.','ln-ok');
+  const nr=ROOMS[G.room];if(nr.enemy){
+    const delay=(ROOMS[G.room]?.zone==='chaos')?1200:300;
+    setTimeout(()=>startCombat(nr.enemy),delay);
+  }
+}
+function doTake(item){
+  item=item.trim().toLowerCase();const r=ROOMS[G.room],p=G.player;
+  if(!r.items.includes(item)){ln("'"+item+"' is not here.",'ln-err');return;}
+  const itm=ITEMS[item];if(!itm){ln('Unknown item.','ln-err');return;}
+  if(itm.type==='currency'){p.gold+=itm.effect.gold||0;ln('<i class="ph ph-coins"></i> '+itm.name+' (+'+itm.effect.gold+' gold)!','ln-loot');}
+  else{
+    const cap=invCap(p);
+    if(p.inventory.length>=cap){ln('&#10060; Inventory full! ('+cap+' slots at level '+p.level+'). Drop or use something first.','ln-err');return;}
+    p.inventory.push(item);
+    ln('<i class="ph ph-backpack"></i> '+itm.name+' — '+itm.desc,'ln-ok');
+    // Auto-equip if stronger than current
+    if(itm.type==='weapon'){
+      const curAtk=p.weapon?ITEMS[p.weapon]?.effect?.attack||0:0;
+      if((itm.effect.attack||0)>curAtk){
+        ln('  &#9654; Auto-equipping '+itm.name+' (stronger than current)','ln-ok');
+        doEquip(item);return;
+      }
+    } else if(itm.type==='armor'){
+      const curDef=p.armor?ITEMS[p.armor]?.effect?.defense||0:0;
+      if((itm.effect.defense||0)>curDef){
+        ln('  &#9654; Auto-equipping '+itm.name+' (stronger than current)','ln-ok');
+        doEquip(item);return;
+      }
+    }
+  }
+  r.items.splice(r.items.indexOf(item),1);renderStats();
+}
+function doEquip(item){
+  item=item.trim().toLowerCase();const p=G.player;
+  if(!p.inventory.includes(item)){ln("You don't have '"+item+"'.",'ln-err');return;}
+  const itm=ITEMS[item];if(!itm){ln('Unknown item.','ln-err');return;}
+  if(itm.type==='weapon'){
+    if(p.weapon){const old=ITEMS[p.weapon];p.attack-=old.effect.attack||0;p.inventory.push(p.weapon);ln('Unequipped: '+old.name+' (returned to inventory)','ln-err');}
+    p.attack+=itm.effect.attack||0;p.weapon=item;p.inventory.splice(p.inventory.indexOf(item),1);
+    ln('<i class="ph ph-sword"></i> Equipped: '+itm.name+' (+'+itm.effect.attack+' ATK)','ln-ok');
+  } else if(itm.type==='armor'){
+    if(p.armor){const old=ITEMS[p.armor];p.defense-=old.effect.defense||0;p.inventory.push(p.armor);ln('Unequipped: '+old.name+' (returned to inventory)','ln-err');}
+    p.defense+=itm.effect.defense||0;p.armor=item;p.inventory.splice(p.inventory.indexOf(item),1);
+    ln('<i class="ph ph-shield"></i> Equipped: '+itm.name+' (+'+itm.effect.defense+' DEF)','ln-ok');
+  } else ln(itm.name+' cannot be equipped.','ln-err');
+  renderStats();
+}
+function doUse(item){
+  item=item.trim().toLowerCase();const p=G.player;
+  if(!p.inventory.includes(item)){ln("You don't have '"+item+"'.",'ln-err');return;}
+  const itm=ITEMS[item];if(!itm){ln('Unknown item.','ln-err');return;}
+  if(itm.type!=='consumable'){ln("Can't use "+itm.name+" directly. Try 'equip "+item+"'.",'ln-err');return;}
+  if(itm.effect.hp){
+    const heal=Math.min(p.maxHp-p.hp,itm.effect.hp);p.hp+=heal;
+    clearEffects(p);
+    ln('<i class="ph ph-flask"></i> '+itm.name+' — +'+heal+' HP ('+p.hp+'/'+p.maxHp+')','ln-ok');
+  } else if(itm.effect.inflict){
+    ln('<i class="ph ph-scroll"></i> '+itm.name+' can only be used in combat against an enemy.','ln-err');return;
+  } else{ln(itm.name+' can only be used in combat.','ln-err');return;}
+  p.inventory.splice(p.inventory.indexOf(item),1);renderStats();
+}
+function doRest(){
+  const p=G.player;
+  if(!REST_ROOMS.has(G.room)){
+    ln('You can only rest at the Abandoned Camp, Haunted Inn, or Celestial Hall.','ln-err');
+    return;
+  }
+  if(p.hp>=p.maxHp){ln('You are already at full health.','ln-err');return;}
+  const heal=Math.floor(p.maxHp*0.25);
+  p.hp=Math.min(p.maxHp,p.hp+heal);
+  const msgs={
+    abandoned_camp:'You rest beside the smoldering campfire. The warmth restores your strength.',
+    haunted_inn:'You sit by the cold blue flame for a while. Despite the chill, you feel restored.',
+    celestial_hall:'You sit beneath the painted constellations. The calm before chaos mends your wounds.',
+  };
+  ln('<i class="ph ph-moon"></i> '+(msgs[G.room]||'You rest and recover.'),'ln-ok');
+  ln('   Restored '+heal+' HP. ('+p.hp+'/'+p.maxHp+')','ln-loot');
+  renderStats();
+}
+function doDrop(item){
+  item=item.trim().toLowerCase();const p=G.player;
+  if(!p.inventory.includes(item)){ln("'"+item+"' not in inventory.",'ln-err');return;}
+  p.inventory.splice(p.inventory.indexOf(item),1);ln('<i class="ph ph-trash"></i> Dropped: '+(ITEMS[item]?.name||item),'ln-err');renderStats();
+}
+function doInventory(){
+  const p=G.player;
+  const cap=invCap(p);
+  ln('<i class="ph ph-backpack"></i> Inventory ('+p.inventory.length+'/'+cap+'):','ln-cmd');
+  if(!p.inventory.length){ln('  (empty)','ln-err');}
+  else{
+    const counts={};
+    p.inventory.forEach(i=>{counts[i]=(counts[i]||0)+1;});
+    Object.entries(counts).forEach(([i,n])=>{
+      const itm=ITEMS[i];
+      ln('  &#9642; '+(itm?.name||i)+(n>1?' x'+n:'')+': '+(itm?.desc||''),'ln-items');
+    });
+  }
+  if(p.weapon) ln('  <i class="ph ph-sword"></i> Weapon: '+ITEMS[p.weapon]?.name,'ln-ok');
+  if(p.armor) ln('  <i class="ph ph-shield"></i> Armor: '+ITEMS[p.armor]?.name,'ln-ok');
+  ln('  Capacity increases by 2 each level up.','ln-err');
+}
+function doShop(){
+  const shopKey=Object.keys(SHOP_DATA).find(k=>SHOP_DATA[k].room===G.room);
+  if(!shopKey){ln('There is no shop here.','ln-err');return;}
+  const shop=SHOP_DATA[shopKey];
+  G.phase='shop';G._shopKey=shopKey;
+  renderShopUI();
+}
+function renderShopUI(){
+  const shop=SHOP_DATA[G._shopKey];if(!shop)return;
+  const p=G.player;
+  div();
+  ln('<i class="ph ph-storefront"></i> '+shop.name.toUpperCase(),'ln-room');
+  // Build clickable buy section
+  let html='<div style="margin:6px 0 4px;font-size:10px;color:var(--dim);letter-spacing:.1em;">BUY</div>';
+  for(const[k,price] of Object.entries(shop.items)){
+    const itm=ITEMS[k];if(!itm)continue;
+    const canAfford=p.gold>=price;
+    const isFull=p.inventory.length>=invCap(p);
+    const disabled=!canAfford||isFull;
+    html+=`<div onclick="${disabled?'':('shopBuy(\''+k+'\')')}" style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1a1408;cursor:${disabled?'default':'pointer'};opacity:${disabled?0.4:1}">
+      <span><span style="color:var(--gold);font-size:12px">${itm.name}</span><span style="font-size:10px;color:#555;display:block">${itm.desc}</span></span>
+      <span style="color:${canAfford?'#27ae60':'#c0392b'};font-size:12px;white-space:nowrap;margin-left:8px">${price}g</span>
+    </div>`;
+  }
+  // Build clickable sell section
+  const sellable=p.inventory.filter(i=>ITEMS[i]&&ITEMS[i].type!=='currency');
+  html+='<div style="margin:10px 0 4px;font-size:10px;color:var(--dim);letter-spacing:.1em;">SELL (half price)</div>';
+  if(!sellable.length){
+    html+='<div style="font-size:11px;color:#444;padding:4px 0">Nothing to sell.</div>';
+  } else {
+    const counts={};sellable.forEach(i=>{counts[i]=(counts[i]||0)+1;});
+    for(const[k,n] of Object.entries(counts)){
+      const itm=ITEMS[k];if(!itm)continue;
+      const price=Math.max(1,Math.floor((itm.value||10)/2));
+      html+=`<div onclick="shopSell('${k}')" style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1a1408;cursor:pointer">
+        <span style="color:var(--text);font-size:12px">${itm.name}${n>1?' x'+n:''}</span>
+        <span style="color:#c07820;font-size:12px;white-space:nowrap;margin-left:8px">+${price}g</span>
+      </div>`;
+    }
+  }
+  html+=`<div style="margin-top:10px;font-size:11px;color:var(--dim)"><i class="ph ph-coins"></i> Your gold: <b style="color:var(--gold)">${p.gold}</b> &nbsp;|&nbsp; Type <b>leave</b> to exit.</div>`;
+  // Append as a terminal div
+  const d=document.createElement('div');d.className='ln';d.innerHTML=html;
+  document.getElementById('terminal').appendChild(d);
+  document.getElementById('terminal').scrollTop=document.getElementById('terminal').scrollHeight;
+}
+function shopBuy(key){
+  const p=G.player,shop=SHOP_DATA[G._shopKey];
+  if(!shop||!shop.items[key])return;
+  const price=shop.items[key];
+  if(p.gold<price){ln('&#10060; Need '+price+' gold, you have '+p.gold+'.','ln-warn');return;}
+  if(p.inventory.length>=invCap(p)){ln('&#10060; Inventory full! Drop something first.','ln-err');return;}
+  p.gold-=price;p.inventory.push(key);
+  ln('<i class="ph ph-check-circle"></i> Bought '+ITEMS[key]?.name+'! Gold: '+p.gold,'ln-ok');
+  renderStats();renderShopUI();
+}
+function shopSell(key){
+  const p=G.player,itm=ITEMS[key];
+  if(!itm||!p.inventory.includes(key)){ln("You don't have that.",'ln-err');return;}
+  const price=Math.max(1,Math.floor((itm.value||10)/2));
+  p.inventory.splice(p.inventory.indexOf(key),1);
+  p.gold+=price;
+  ln('<i class="ph ph-coins"></i> Sold '+itm.name+' for '+price+' gold. Gold: '+p.gold,'ln-loot');
+  renderStats();renderShopUI();
+}
+function shopInput(cmd){
+  cmd=cmd.trim().toLowerCase();const p=G.player;
+  if(cmd==='leave'){
+    ln('<i class="ph ph-door-open"></i> You leave the shop.','ln-ok');
+    G.phase='play';G._shopKey=null;
+    // Disable all shop click handlers so accidental clicks don't fire
+    document.querySelectorAll('#terminal [onclick*="shopBuy"], #terminal [onclick*="shopSell"]')
+      .forEach(el=>{el.removeAttribute('onclick');el.style.cursor='default';el.style.opacity='0.3';});
+    return;
+  }
+  // Allow typing item key to buy as fallback
+  const shop=SHOP_DATA[G._shopKey||'market'];
+  if(shop?.items[cmd]) shopBuy(cmd);
+  else if(p.inventory.includes(cmd)) shopSell(cmd);
+  else ln("Type an item key to buy/sell, or 'leave' to exit.",'ln-err');
+}
+function doHelp(){
+  div();
+  const sections=[
+    {id:'h-cmd',title:'Commands',content:[
+      ['go &lt;dir&gt;','north / south / east / west / up'],
+      ['look / l','Describe current room'],
+      ['take &lt;item&gt;','Pick up an item'],
+      ['take all','Pick up everything in the room'],
+      ['use &lt;item&gt;','Use a consumable outside combat'],
+      ['equip &lt;item&gt;','Equip weapon or armor'],
+      ['drop &lt;item&gt;','Drop an item'],
+      ['inventory / i','Show your inventory'],
+      ['stats','Show your stats'],
+      ['shop','Open shop (at shop rooms)'],
+      ['rest','Rest and recover HP (at camp/inn/celestial hall)'],
+      ['help','Toggle this menu'],
+    ]},
+    {id:'h-floors',title:'Floors &amp; Zones',content:[
+      ['Floor I','Castle &amp; Forest — starting area'],
+      ['Floor II','Underground — south from Swamp Depths'],
+      ['Floor III','Haunted Village — west from Abandoned Camp'],
+      ['Floor IV','Sky Castle — east from Armory'],
+      ['Floor V','Realm of Chaos — east from Celestial Hall (Bogdan must be defeated first)'],
+      ['Shops','Market (F1) · Crystal Cavern (F2) · Floating Market (F4)'],
+    ]},
+    {id:'h-status',title:'Status Effects',content:[
+      ['Bleed','5 dmg/turn — Skeleton, Vampire, swords'],
+      ['Poison','3 dmg/turn + ATK down — Spider, Wraith, Void Wraith, poison_scroll'],
+      ['Burn','6 dmg/turn — Bogdan, Chaos Beast, chaos_shard, burn_scroll'],
+      ['Blind','-20% accuracy — Cave Bat, Cloud Giant, Bogdan, wind_staff, blind_scroll'],
+      ['Confuse','Enemy first + -10% acc — Banshee'],
+      ['Cure','Health Potion / Elixir / Chaos Elixir cures ALL active effects'],
+    ]},
+    {id:'h-weather',title:'Weather Effects',content:[
+      ['Darkness','Deep Forest — accuracy down 5%'],
+      ['Fog','Swamp — accuracy down 5%'],
+      ['Fog &amp; Slow','Swamp Depths — accuracy down 5%, enemy first'],
+      ['Curse','Haunted Village (all rooms except Inn) — ATK &amp; DEF down 10%'],
+      ['Rain','Sky Bridge — accuracy down 10%, 5% chance enemy first'],
+      ['Storm','Storm Spire — ATK &amp; DEF down 5%'],
+      ['Chaos Burn','Chaos Gate — 3 dmg per turn/move (Dragon Scale or Void Armor immune)'],
+      ['Dense Fog','Twisted Forest — accuracy down 15%'],
+      ['Distortion','Realm Core — 20% chance per turn ATK/DEF swap'],
+    ]},
+  ];
+  sections.forEach(s=>{
+    const hdr=document.createElement('div');
+    hdr.className='ln help-section';
+    hdr.innerHTML=`<div class="help-hdr" onclick="this.classList.toggle('open');this.nextSibling.classList.toggle('open')">${s.title}</div>`
+      +`<div class="help-body">${s.content.map(([c,d])=>`<div class="ln-items" style="font-size:11px;margin:2px 0">  <span style="color:var(--text);min-width:120px;display:inline-block">${c}</span> ${d}</div>`).join('')}</div>`;
+    T.appendChild(hdr);
+  });
+  T.scrollTop=T.scrollHeight;
+}
+
+function handleCommand(raw){
+  raw=raw.trim();if(!raw)return;
+  if(G.phase==='use-item'){useItemInCombat(raw);return;}
+  if(G.phase==='combat'){combatInput(raw.split(' ')[0]);return;}
+  if(G.phase==='shop'){shopInput(raw);return;}
+  const parts=raw.toLowerCase().split(/\s+/),verb=parts[0],arg=parts.slice(1).join(' ');
+  switch(verb){
+    case 'go':case 'move':if(!arg)ln('Go where?','ln-err');else doGo(arg);break;
+    case 'north':case 'south':case 'east':case 'west':case 'up':case 'down':doGo(verb);break;
+    case 'look':case 'l':describeRoom(G.room);break;
+    case 'take':case 'pick':
+      if(!arg)ln('Take what? (or "take all")','ln-err');
+      else if(arg==='all')doTakeAll();
+      else doTake(arg);break;
+    case 'use':if(!arg)ln('Use what?','ln-err');else doUse(arg);break;
+    case 'equip':if(!arg)ln('Equip what?','ln-err');else doEquip(arg);break;
+    case 'drop':if(!arg)ln('Drop what?','ln-err');else doDrop(arg);break;
+    case 'inventory':case 'inv':case 'i':toggleInvPanel();break;
+    case 'stats':case 'status':renderStats();ln(G.player.name+' Lv'+G.player.level+' | HP:'+G.player.hp+'/'+G.player.maxHp+' | ATK:'+G.player.attack+' | DEF:'+G.player.defense+' | XP:'+G.player.xp+' | Gold:'+G.player.gold,'ln-combat');break;
+    case 'rest':doRest();break;
+    case 'help':case '?':toggleHelp();break;
+    default:ln("Unknown command: '"+raw+"'. Type 'help'.","ln-err");
+  }
+}
+
+// ─────────────────────────────────────────────────────
+// § 17 TITLE SCREEN & INPUT HANDLERS
+//      Keyboard listeners, game start, name entry
+// ─────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(G.phase==='title'&&e.key==='Enter'){
+    document.getElementById('t-prompt').style.display='none';
+    const f=document.getElementById('name-form');f.style.display='flex';
+    document.getElementById('name-inp').focus();G.phase='name';
+  }
+});
+document.getElementById('name-inp').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    const name=document.getElementById('name-inp').value.trim()||'Hero';
+    document.getElementById('title').style.opacity='0';
+    setTimeout(()=>{document.getElementById('title').style.display='none';},800);
+    const gameEl=document.getElementById('game');gameEl.style.display='grid';
+    G.player=mkPlayer(name);G.room='entrance';G.phase='play';G.visited=new Set(['entrance']);
+    setZone('entrance',false);
+    ln('Welcome, '+name+'. Your legend begins now.','ln-lvl');
+    ln('Quest: defeat Bogdan the Dragon King — then pursue his spirit to the Realm of Chaos for the TRUE ending.','ln-desc');
+    ln("Type 'help' or press '?' to open the help panel.",'ln-cmd');
+    describeRoom('entrance');renderStats();renderMinimap();updateConsoleTint();
+    document.getElementById('item-picker').style.display='none';
+    document.getElementById('icmd').focus();
+  }
+});
+document.getElementById('icmd').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){const val=document.getElementById('icmd').value;document.getElementById('icmd').value='';if(G.phase!=='title'&&G.phase!=='name') handleCommand(val);}
+});
+document.addEventListener('keydown',e=>{
+  if((G.phase==='play'||G.phase==='combat')&&e.key.toLowerCase()==='m'&&document.activeElement!==document.getElementById('icmd')) toggleMap();
+  // Arrow keys for movement (only when input not focused)
+  if(G.phase==='play'&&document.activeElement!==document.getElementById('icmd')){
+    const dirs={ArrowUp:'north',ArrowDown:'south',ArrowLeft:'west',ArrowRight:'east'};
+    if(dirs[e.key]){e.preventDefault();doGo(dirs[e.key]);}
+  }
+});
+</script>
+</body>
+</html>
